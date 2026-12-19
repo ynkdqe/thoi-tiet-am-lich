@@ -1,6 +1,8 @@
 package com.mrwind.shared.ui
 
 import androidx.compose.runtime.*
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.mrwind.shared.weather.Place
 import com.mrwind.shared.weather.WeatherClient
 import kotlinx.coroutines.*
@@ -18,8 +20,8 @@ interface HomeHost {
 internal fun Home(host: HomeHost) {
     val scope = rememberCoroutineScope()
     val home = remember(host, scope) { HomeController(host, scope, WeatherClient()) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { home.resume() }
     LaunchedEffect(home) {
-        home.refresh()
         while (isActive) {
             delay(30_000)
             home.tick()
@@ -44,10 +46,15 @@ internal class HomeController(
         host.updateWidget(store.widget(Clock.System.now(), TimeZone.currentSystemDefault()))
     }
 
+    fun resume() {
+        tick()
+        if (!state.loading && state.results.isEmpty() && store.place != null) refresh()
+    }
+
     fun tick() {
         val current = snapshot()
         if (current.today != state.today) syncWidget()
-        state = current.copy(loading = state.loading, results = state.results, message = state.message)
+        state = current.copy(loading = state.loading, results = state.results, message = state.message, canRefresh = state.canRefresh)
     }
 
     private fun start(): Long {
@@ -74,7 +81,7 @@ internal class HomeController(
                 throw cancel
             } catch (_: Exception) {
                 if (token == action) state = snapshot().copy(
-                    message = "Không thể tải thời tiết tại ${place.name}. Hãy kiểm tra kết nối và thử lại."
+                    canRefresh = true, message = "Không thể tải thời tiết tại ${place.name}. Hãy kiểm tra kết nối và thử lại."
                 )
             }
         }

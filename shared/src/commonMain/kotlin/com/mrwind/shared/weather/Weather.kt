@@ -8,6 +8,7 @@ import io.ktor.http.encodeURLParameter
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.Clock
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.SerialName
@@ -156,6 +157,7 @@ class WeatherClient(private val get: suspend (String) -> String) {
 
         val selected = if (modelId.isEmpty()) null else optional {
             json.decodeFromString<Report>(get("$url&models=${modelId.encodeURLParameter()}"))
+                .also { candidate -> candidate.daily.time.forEach { LocalDate.parse(it) } }
                 .takeIf { it.current.temp != null && it.current.code != null }
         }
         val report = selected ?: json.decodeFromString<Report>(get(url))

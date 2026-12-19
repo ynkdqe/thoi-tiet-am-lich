@@ -51,6 +51,15 @@ data class DailyForecastItem(
 )
 
 object WeatherService {
+    private val selection = WeatherSelection()
+
+    fun selectPlace(context: Context, place: WeatherCache) = selection.change {
+        AppPrefs.saveWeather(context, place)
+        AppPrefs.saveNextSevenDaysForecast(context, emptyList())
+        AppPrefs.saveTodayRainChance(context, -1)
+        AppPrefs.saveHourlyForecastJson(context, "[]")
+    }
+
 
     data class SearchLocationResult(
         val displayName: String,
@@ -119,6 +128,7 @@ object WeatherService {
         context: Context,
         refreshLocation: Boolean = false
     ): WeatherCache = withContext(Dispatchers.IO) {
+        val request = selection.current()
         val currentCache = AppPrefs.getWeather(context)
         var lat = currentCache.latitude
         var lon = currentCache.longitude
@@ -179,7 +189,7 @@ object WeatherService {
             false
         }
 
-        if (payload != null) {
+        val published = payload != null && selection.publish(request) {
             if (locDetailChanged) AppPrefs.setLocationDetail(context, payload.cache.locationName, locDetail)
             AppPrefs.saveWeather(context, payload.cache)
             saveSevenDaysToPrefs(context, payload.dailyItems)
@@ -187,12 +197,9 @@ object WeatherService {
                 AppTz.saveWeatherTz(context, payload.tzId)
                 AppPrefs.saveHourlyForecastJson(context, payload.hourlyJson)
             }
-            WidgetHub.updateAllWidgets(context)
-            payload.cache
-        } else {
-            if (nationalUpdated) WidgetHub.updateAllWidgets(context)
-            currentCache
         }
+        if (published || nationalUpdated) WidgetHub.updateAllWidgets(context)
+        AppPrefs.getWeather(context)
     }
 
     suspend fun fetchForecastDays(context: Context, days: Int = 8): List<DailyForecastItem> =

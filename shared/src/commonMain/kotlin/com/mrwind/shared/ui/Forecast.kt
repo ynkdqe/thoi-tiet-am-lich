@@ -66,9 +66,9 @@ internal fun WeatherScreen(
                 changeQuery("")
                 onLocate()
             }) { Text("Vị trí hiện tại") }
-            if (state.forecast != null || state.message != null) {
+            if (state.canRefresh) {
                 TextButton(onClick = onRefresh, enabled = !state.loading) {
-                    Text(if (state.message == null) "Tải lại" else "Thử lại")
+                    Text(if (state.forecast != null) "Tải lại dự báo" else "Thử lại")
                 }
             }
         }

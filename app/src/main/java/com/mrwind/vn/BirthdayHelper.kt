@@ -11,7 +11,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import com.mrwind.shared.lunar.newMoonDayNumber
+import com.mrwind.shared.lunar.lunarToSolarForYear as lunarToSolar
 import java.util.Calendar
 import java.util.TimeZone
 import kotlin.math.floor
@@ -205,7 +205,6 @@ object BirthdayHelper {
         11 to listOf(6, 7, 10, 11, 1, 4)
     )
 
-    private data class SolarYmd(val day: Int, val month: Int, val year: Int)
 
     private val CAN_NAMES = arrayOf(
         "Giáp", "Ất", "Bính", "Đinh", "Mậu", "Kỷ", "Canh", "Tân", "Nhâm", "Quý"
@@ -238,28 +237,6 @@ object BirthdayHelper {
             jd = dd + (153 * m + 2) / 5 + 365 * y + y / 4 - 32083
         }
         return jd
-    }
-
-    private fun jdToDate(jd: Int): SolarYmd {
-        val a: Int
-        val b: Int
-        val c: Int
-        if (jd > 2299160) {
-            a = jd + 32044
-            b = (4 * a + 3) / 146097
-            c = a - (b * 146097) / 4
-        } else {
-            a = jd + 32082
-            b = (4 * a + 3) / 1461
-            c = a - (b * 1461) / 4
-        }
-        val d = (4 * c + 3) / 1461
-        val e = c - (1461 * d) / 4
-        val m = (5 * e + 2) / 153
-        val day = e - (153 * m + 2) / 5 + 1
-        val month = m + 3 - 12 * (m / 10)
-        val year = b * 100 + d - 4800 + (m / 10)
-        return SolarYmd(day, month, year)
     }
 
     private fun sunLongitude(jdn: Int, timeZoneOffset: Double = 7.0): Double {
@@ -313,71 +290,6 @@ object BirthdayHelper {
         return if (a != b) TWENTY_FOUR_SOLAR_TERMS[b % 24] else null
     }
 
-    private fun sunMajorTerm(dayNumber: Int, timeZoneOffset: Double = 7.0): Int {
-        return floor(sunLongitude(dayNumber - 1, timeZoneOffset) / Math.PI * 6).toInt()
-    }
-
-    private fun lunarMonth11(yy: Int, timeZoneOffset: Double = 7.0): Int {
-        val off = jdFromDate(31, 12, yy) - 2415021
-        val k = floor(off / 29.530588853).toInt()
-        var nm = newMoonDayNumber(k, timeZoneOffset)
-        val sunLong = sunMajorTerm(nm, timeZoneOffset)
-        if (sunLong >= 9) {
-            nm = newMoonDayNumber(k - 1, timeZoneOffset)
-        }
-        return nm
-    }
-
-    private fun leapMonthOffset(a11: Int, timeZoneOffset: Double = 7.0): Int {
-        val k = floor((a11 - 2415021.076998695) / 29.530588853 + 0.5).toInt()
-        var last = 0
-        var i = 1
-        var arc = sunMajorTerm(newMoonDayNumber(k + i, timeZoneOffset), timeZoneOffset)
-        do {
-            last = arc
-            i++
-            arc = sunMajorTerm(newMoonDayNumber(k + i, timeZoneOffset), timeZoneOffset)
-        } while (arc != last && i < 14)
-        return i - 1
-    }
-
-    private fun lunarToSolar(
-        lunarDay: Int,
-        lunarMonth: Int,
-        lunarYear: Int,
-        lunarLeap: Boolean = false,
-        timeZoneOffset: Double = 7.0
-    ): SolarYmd? {
-        val a11: Int
-        val b11: Int
-        if (lunarMonth < 11) {
-            a11 = lunarMonth11(lunarYear - 1, timeZoneOffset)
-            b11 = lunarMonth11(lunarYear, timeZoneOffset)
-        } else {
-            a11 = lunarMonth11(lunarYear, timeZoneOffset)
-            b11 = lunarMonth11(lunarYear + 1, timeZoneOffset)
-        }
-        val k = floor(0.5 + (a11 - 2415021.076998695) / 29.530588853).toInt()
-        val off = lunarMonth - 11
-        val monthOffset = if (off < 0) off + 12 else off
-        val leapOff = leapMonthOffset(a11, timeZoneOffset)
-        var leapMonth = if (leapOff > 0) leapOff - 2 else 0
-        if (leapMonth < 0) leapMonth += 12
-
-        var targetOffset = monthOffset
-        if (b11 - a11 > 365 && leapOff > 0) {
-            val isLeapMonthExisting = (leapMonth == lunarMonth)
-            if (isLeapMonthExisting && lunarLeap) {
-                targetOffset = monthOffset + 1
-            } else if (monthOffset >= leapOff || (leapOff - monthOffset == 1 && isLeapMonthExisting)) {
-                targetOffset = monthOffset + 1
-            }
-        }
-        val monthStart = newMoonDayNumber(k + targetOffset, timeZoneOffset)
-        val jd = monthStart + lunarDay - 1
-        return jdToDate(jd)
-    }
-
     /**
      * TẤT CẢ ngày dương lịch rơi vào năm dương [solarYear] của một ngày lễ / sự kiện.
      * Ngày âm tháng 11-12 hoặc tháng 1-2 có thể rơi vào CẢ HAI đầu của cùng một năm dương
@@ -388,7 +300,7 @@ object BirthdayHelper {
             HolidayCalendarType.SOLAR -> listOf(Triple(holiday.day, holiday.month, solarYear))
             HolidayCalendarType.LUNAR -> (solarYear - 1..solarYear + 1).mapNotNull { ly ->
                 lunarToSolar(holiday.day, holiday.month, ly, holiday.isLunarLeapMonth)
-                    ?.takeIf { it.year == solarYear }
+                    .takeIf { it.year == solarYear }
                     ?.let { Triple(it.day, it.month, it.year) }
             }.distinct()
         }
@@ -409,7 +321,7 @@ object BirthdayHelper {
                         lunarYear = ly,
                         lunarLeap = holiday.isLunarLeapMonth
                     )
-                    if (converted != null && converted.year == solarYear) {
+                    if (converted.year == solarYear) {
                         return Triple(converted.day, converted.month, converted.year)
                     }
 
@@ -420,7 +332,7 @@ object BirthdayHelper {
                             lunarYear = ly,
                             lunarLeap = true
                         )
-                        if (leapConverted != null && leapConverted.year == solarYear && leapConverted != converted) {
+                        if (leapConverted.year == solarYear && leapConverted != converted) {
                             return Triple(leapConverted.day, leapConverted.month, leapConverted.year)
                         }
                     }
@@ -609,35 +521,8 @@ object BirthdayHelper {
     }
 
     private fun solarToLunarYmd(day: Int, month: Int, year: Int, timeZoneOffset: Double = 7.0): Triple<Int, Int, Int> {
-        val dayNumber = jdFromDate(day, month, year)
-        val k = floor((dayNumber - 2415021.076998695) / 29.530588853).toInt()
-        var monthStart = newMoonDayNumber(k + 1, timeZoneOffset)
-        if (monthStart > dayNumber) {
-            monthStart = newMoonDayNumber(k, timeZoneOffset)
-        }
-        var a11 = lunarMonth11(year, timeZoneOffset)
-        var b11 = a11
-        val lunarYear: Int
-        if (a11 >= monthStart) {
-            lunarYear = year
-            a11 = lunarMonth11(year - 1, timeZoneOffset)
-        } else {
-            lunarYear = year + 1
-            b11 = lunarMonth11(year + 1, timeZoneOffset)
-        }
-        val lunarDay = dayNumber - monthStart + 1
-        val diff = floor((monthStart - a11) / 29.0).toInt()
-        var lunarMonth = diff + 11
-        if (b11 - a11 > 365) {
-            val leapMonthDiff = leapMonthOffset(a11, timeZoneOffset)
-            if (diff >= leapMonthDiff) {
-                lunarMonth = diff + 10
-            }
-        }
-        if (lunarMonth > 12) {
-            lunarMonth -= 12
-        }
-        return Triple(lunarDay, lunarMonth, lunarYear)
+        val lunar = LunarCalendar.convertSolarToLunar(day, month, year, timeZoneOffset)
+        return Triple(lunar.day, lunar.month, lunar.year)
     }
 
     private fun buildRamMung1AlertToken(alerts: List<ActiveRamMung1Alert>): String {

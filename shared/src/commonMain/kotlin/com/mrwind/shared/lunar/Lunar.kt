@@ -22,7 +22,7 @@ fun lunar(date: LocalDate): LunarDate =
 private val CANS = listOf("Giáp", "Ất", "Bính", "Đinh", "Mậu", "Kỷ", "Canh", "Tân", "Nhâm", "Quý")
 private val CHIS = listOf("Tý", "Sửu", "Dần", "Mão", "Thìn", "Tỵ", "Ngọ", "Mùi", "Thân", "Dậu", "Tuất", "Hợi")
 
-private data class SolarYmd(val day: Int, val month: Int, val year: Int)
+data class SolarYmd(val day: Int, val month: Int, val year: Int)
 
 private fun jdFromDate(dd: Int, mm: Int, yy: Int): Int {
     val a = (14 - mm) / 12
@@ -73,7 +73,7 @@ private fun getSunLongitude(dayNumber: Int, timeZone: Double = 7.0): Int {
 }
 
 // Công thức ngày sóc của Hồ Ngọc Đức, https://www.xemamlich.uhm.vn/calrules.html
-fun newMoonDayNumber(k: Int, timeZone: Double = 7.0): Int {
+private fun newMoonDayNumber(k: Int, timeZone: Double = 7.0): Int {
     val t = k / 1236.85
     val t2 = t * t
     val t3 = t2 * t
@@ -123,7 +123,7 @@ private fun getLeapMonthOffset(a11: Int, timeZone: Double = 7.0): Int {
     return i - 1
 }
 
-private fun lunarToSolarForYear(
+fun lunarToSolarForYear(
     lunarDay: Int,
     lunarMonth: Int,
     lunarYear: Int,

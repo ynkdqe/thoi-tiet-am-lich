@@ -20,6 +20,19 @@ class HomeControllerTest {
         }
     }
 
+    @Test fun resumeDoesNotInterruptChoosingAPlace() = runTest {
+        val host = Host()
+        val home = HomeController(host, this, WeatherClient {
+            """{"results":[{"name":"Huế","latitude":16.46,"longitude":107.59}]}"""
+        })
+        home.search("Huế")
+        home.resume()
+        yield()
+        home.resume()
+        assertEquals("Huế", home.state.results.single().name)
+        assertFalse(home.state.canRefresh)
+    }
+
     @Test fun delayedGpsCannotOverwriteManualChoiceAndDeniedGpsPreservesCache() = runTest {
         val host = Host()
         val place = Place("Huế", 16.46, 107.59)
@@ -35,12 +48,14 @@ class HomeControllerTest {
         home.locate()
         host.denied!!()
         assertNotNull(home.state.message)
+        assertTrue(home.state.canRefresh)
         assertEquals(place, home.state.forecast?.place)
         val restored = HomeController(host, this, WeatherClient { error("offline") })
         restored.refresh()
         yield()
         assertEquals(place, restored.state.forecast?.place)
         assertNotNull(restored.state.message)
+        assertTrue(restored.state.canRefresh)
         assertFalse(restored.state.loading)
     }
 }

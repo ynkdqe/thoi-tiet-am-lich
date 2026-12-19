@@ -25,6 +25,7 @@ kotlin {
         val ktor = "3.1.3"
         commonMain.dependencies {
             implementation(compose.runtime)
+            implementation("org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.8.4")
             implementation(compose.foundation)
             implementation(compose.material3)
             implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.6.2")
@@ -43,7 +44,6 @@ kotlin {
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
-            implementation("io.ktor:ktor-client-mock:$ktor")
         }
     }
 }

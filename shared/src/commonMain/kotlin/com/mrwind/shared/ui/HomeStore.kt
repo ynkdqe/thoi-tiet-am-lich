@@ -15,7 +15,8 @@ data class HomeState(
     val message: String? = null,
     val results: List<Place> = emptyList(),
     val updated: String? = null,
-    val stale: Boolean = false
+    val stale: Boolean = false,
+    val canRefresh: Boolean = forecast != null
 )
 
 @Serializable

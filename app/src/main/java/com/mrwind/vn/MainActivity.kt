@@ -287,7 +287,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
-import com.mrwind.shared.lunar.newMoonDayNumber
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -7117,48 +7116,6 @@ private fun jdFromDate(dd: Int, mm: Int, yy: Int): Int {
     return jd
 }
 
-private fun sunLongitude(jdn: Double, timeZoneOffset: Double = 7.0): Double {
-    val t = (jdn - 2451545.0 - timeZoneOffset / 24.0) / 36525.0
-    val t2 = t * t
-    val dr = Math.PI / 180.0
-    val m = 357.52910 + 35999.05030 * t - 0.0001559 * t2 - 0.00000048 * t * t2
-    val l0 = 280.46645 + 36000.76983 * t + 0.0003032 * t2
-    var dl = (1.914600 - 0.004817 * t - 0.000014 * t2) * Math.sin(dr * m)
-    dl += (0.019993 - 0.000101 * t) * Math.sin(dr * 2 * m) + 0.000290 * Math.sin(dr * 3 * m)
-    var l = l0 + dl
-    l *= dr
-    l -= Math.PI * 2 * floor(l / (Math.PI * 2))
-    return l
-}
-
-private fun sunMajorTerm(dayNumber: Int, timeZoneOffset: Double = 7.0): Int {
-    return floor(sunLongitude(dayNumber - 0.5, timeZoneOffset) / Math.PI * 6).toInt()
-}
-
-private fun lunarMonth11(yy: Int, timeZoneOffset: Double = 7.0): Int {
-    val off = jdFromDate(31, 12, yy) - 2415021
-    val k = floor(off / 29.530588853).toInt()
-    var nm = newMoonDayNumber(k, timeZoneOffset)
-    val sunLong = sunMajorTerm(nm, timeZoneOffset)
-    if (sunLong >= 9) {
-        nm = newMoonDayNumber(k - 1, timeZoneOffset)
-    }
-    return nm
-}
-
-private fun leapMonthOffset(a11: Int, timeZoneOffset: Double = 7.0): Int {
-    val k = floor((a11 - 2415021.076998695) / 29.530588853 + 0.5).toInt()
-    var last = 0
-    var i = 1
-    var arc = sunMajorTerm(newMoonDayNumber(k + i, timeZoneOffset), timeZoneOffset)
-    do {
-        last = arc
-        i++
-        arc = sunMajorTerm(newMoonDayNumber(k + i, timeZoneOffset), timeZoneOffset)
-    } while (arc != last && i < 14)
-    return i - 1
-}
-
 private fun canChiDay(jd: Int): String {
     val can = CAN_NAMES[(jd + 9) % 10]
     val chi = CHI_NAMES[(jd + 1) % 12]
@@ -7227,44 +7184,7 @@ private fun convertSolarToLunarSummary(day: Int, month: Int, year: Int): String 
     }
     cal.timeInMillis
 
-    val timeZoneOffset = 7.0
-    val dayNumber = jdFromDate(day, month, year)
-    val k = floor((dayNumber - 2415021.076998695) / 29.530588853).toInt()
-    var monthStart = newMoonDayNumber(k + 1, timeZoneOffset)
-    if (monthStart > dayNumber) {
-        monthStart = newMoonDayNumber(k, timeZoneOffset)
-    }
-    var a11 = lunarMonth11(year, timeZoneOffset)
-    var b11 = a11
-    var lunarYear: Int
-    if (a11 >= monthStart) {
-        lunarYear = year
-        a11 = lunarMonth11(year - 1, timeZoneOffset)
-    } else {
-        lunarYear = year + 1
-        b11 = lunarMonth11(year + 1, timeZoneOffset)
-    }
-    val lunarDay = dayNumber - monthStart + 1
-    val diff = floor((monthStart - a11) / 29.0).toInt()
-    var lunarLeap = false
-    var lunarMonth = diff + 11
-    if (b11 - a11 > 365) {
-        val leapOff = leapMonthOffset(a11, timeZoneOffset)
-        if (diff >= leapOff) {
-            lunarMonth = diff + 10
-            if (diff == leapOff) {
-                lunarLeap = true
-            }
-        }
-    }
-    if (lunarMonth > 12) {
-        lunarMonth -= 12
-    }
-    // Hiệu chỉnh năm âm cho tháng 11, 12 (và tháng Chạp đầu năm dương trước Tết)
-    if (lunarMonth >= 11 && diff < 4) {
-        lunarYear -= 1
-    }
-
+    val (lunarDay, lunarMonth, lunarYear, lunarLeap, dayNumber) = solarToLunarParts(day, month, year)
     val leapText = if (lunarLeap) " (nhuận)" else ""
     val dCanChi = canChiDay(dayNumber)
     val mCanChi = canChiMonth(lunarMonth, lunarYear)
@@ -7291,38 +7211,9 @@ private data class LunarParts(
 
 /** Đổi dương lịch -> âm lịch (cùng thuật toán với [convertSolarToLunarSummary]) nhưng trả về số liệu thô. */
 private fun solarToLunarParts(day: Int, month: Int, year: Int): LunarParts {
-    val timeZoneOffset = 7.0
-    val dayNumber = jdFromDate(day, month, year)
-    val k = floor((dayNumber - 2415021.076998695) / 29.530588853).toInt()
-    var monthStart = newMoonDayNumber(k + 1, timeZoneOffset)
-    if (monthStart > dayNumber) {
-        monthStart = newMoonDayNumber(k, timeZoneOffset)
-    }
-    var a11 = lunarMonth11(year, timeZoneOffset)
-    var b11 = a11
-    var lunarYear: Int
-    if (a11 >= monthStart) {
-        lunarYear = year
-        a11 = lunarMonth11(year - 1, timeZoneOffset)
-    } else {
-        lunarYear = year + 1
-        b11 = lunarMonth11(year + 1, timeZoneOffset)
-    }
-    val lunarDay = dayNumber - monthStart + 1
-    val diff = floor((monthStart - a11) / 29.0).toInt()
-    var lunarLeap = false
-    var lunarMonth = diff + 11
-    if (b11 - a11 > 365) {
-        val leapOff = leapMonthOffset(a11, timeZoneOffset)
-        if (diff >= leapOff) {
-            lunarMonth = diff + 10
-            if (diff == leapOff) lunarLeap = true
-        }
-    }
-    if (lunarMonth > 12) lunarMonth -= 12
-    // Hiệu chỉnh năm âm cho tháng 11, 12 (và tháng Chạp đầu năm dương trước Tết)
-    if (lunarMonth >= 11 && diff < 4) lunarYear -= 1
-    return LunarParts(lunarDay, lunarMonth, lunarYear, lunarLeap, dayNumber)
+    val moon = LunarCalendar.convertSolarToLunar(day, month, year)
+    return LunarParts(moon.day, moon.month, moon.year, moon.isLeap, jdFromDate(day, month, year))
+
 }
 
 /** 30 cặp nạp âm theo vòng Lục thập hoa giáp (mỗi nạp âm ứng với 2 năm/ngày liền nhau). */
@@ -12548,17 +12439,22 @@ fun ThoiTietAmLichApp() {
         resolvePreviewSevenDays(context, weather.weatherCode)
     }
 
-    suspend fun syncWeatherData(refreshLocation: Boolean = false) {
-        if (isSyncing) return
+    var syncVersion by remember { mutableStateOf(0L) }
+    suspend fun syncWeatherData(refreshLocation: Boolean = false, newSelection: Boolean = false) {
+        if (isSyncing && !newSelection) return
+        val version = ++syncVersion
         isSyncing = true
         try {
-            weather = WeatherService.syncWeather(
+            val refreshed = WeatherService.syncWeather(
                 context = context,
                 refreshLocation = refreshLocation
             )
-            activeWeatherAlerts = WeatherAlertHelper.getAlertsForToday(context)
+            if (version == syncVersion) {
+                weather = refreshed
+                activeWeatherAlerts = WeatherAlertHelper.getAlertsForToday(context)
+            }
         } finally {
-            isSyncing = false
+            if (version == syncVersion) isSyncing = false
         }
     }
 
@@ -15139,16 +15035,16 @@ fun ThoiTietAmLichApp() {
                                                 .padding(top = 4.dp)
                                                 .clip(RoundedCornerShape(12.dp))
                                                 .clickable {
-                                                    val updatedCache = weather.copy(
+                                                    val updatedCache = WeatherCache(
                                                         locationName = item.displayName,
                                                         latitude = item.lat,
                                                         longitude = item.lon
                                                     )
-                                                    AppPrefs.saveWeather(context, updatedCache)
+                                                    WeatherService.selectPlace(context, updatedCache)
                                                     weather = updatedCache
                                                     WidgetHub.updateAllWidgets(context)
                                                     scope.launch {
-                                                        syncWeatherData(refreshLocation = false)
+                                                        syncWeatherData(refreshLocation = false, newSelection = true)
                                                     }
                                                 }
                                                 .padding(vertical = 8.dp, horizontal = 4.dp)

@@ -102,7 +102,7 @@ class WeatherTest {
 
     @Test
     fun unavailableModelFallsBackToAutomaticAndOnlyThenRequestsDailyRain() = runTest {
-        for (failure in listOf(null, """{"current":{"temperature_2m":24,"weather_code":null}}""")) {
+        for (failure in listOf(null, """{"current":{"temperature_2m":24,"weather_code":0},"daily":{"time":["bad"]}}""", """{"current":{"temperature_2m":24,"weather_code":null}}""")) {
             val requests = mutableListOf<String>()
             val report = WeatherClient { url ->
                 requests.add(url)
