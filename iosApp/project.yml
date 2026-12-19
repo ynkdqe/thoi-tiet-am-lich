@@ -1,0 +1,93 @@
+name: iosApp
+options:
+  deploymentTarget:
+    iOS: "16.0"
+  developmentLanguage: vi
+settings:
+  base:
+    WEATHER_BUNDLE_ID: vn.mrwind.WeatherLunar
+    WEATHER_GROUP: group.$(WEATHER_BUNDLE_ID)
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "1.0"
+    CODE_SIGN_STYLE: Automatic
+targets:
+  WeatherLunar:
+    type: application
+    platform: iOS
+    sources: [iosApp, Shared]
+    dependencies:
+      - target: WeatherLunarWidget
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(WEATHER_BUNDLE_ID)
+        CODE_SIGN_ENTITLEMENTS: Weather.entitlements
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        FRAMEWORK_SEARCH_PATHS: '$(inherited) "$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"'
+        OTHER_LDFLAGS: $(inherited) -framework Shared
+    preBuildScripts:
+      - name: Build Shared
+        basedOnDependencyAnalysis: false
+        script: |
+          set -eu
+          cd "$SRCROOT/.."
+          ./gradlew :shared:embedAndSignAppleFrameworkForXcode
+    info:
+      path: Generated/App.plist
+      properties:
+        CFBundleDisplayName: Thời tiết và Âm lịch
+        WeatherAppGroup: $(WEATHER_GROUP)
+        NSLocationWhenInUseUsageDescription: Xác định vị trí khi bạn chọn xem dự báo thời tiết tại nơi đang ở.
+        CADisableMinimumFrameDurationOnPhone: true
+        CFBundleURLTypes:
+          - CFBundleURLSchemes: [weatherlunar]
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+  WeatherLunarWidget:
+    type: app-extension
+    platform: iOS
+    sources: [WeatherLunarWidget, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(WEATHER_BUNDLE_ID).Widget
+        CODE_SIGN_ENTITLEMENTS: Weather.entitlements
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+    info:
+      path: Generated/Widget.plist
+      properties:
+        CFBundleDisplayName: Thời tiết và Âm lịch
+        WeatherAppGroup: $(WEATHER_GROUP)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+  WeatherLunarTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests, Shared, iosApp/LocationRequest.swift]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(WEATHER_BUNDLE_ID).Tests
+        GENERATE_INFOPLIST_FILE: YES
+  WeatherLunarUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: WeatherLunar
+    settings:
+      base:
+        TEST_TARGET_NAME: WeatherLunar
+        PRODUCT_BUNDLE_IDENTIFIER: $(WEATHER_BUNDLE_ID).UITests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  WeatherLunar:
+    build:
+      targets:
+        WeatherLunar: all
+        WeatherLunarTests: [test]
+        WeatherLunarUITests: [test]
+    test:
+      targets: [WeatherLunarTests, WeatherLunarUITests]
