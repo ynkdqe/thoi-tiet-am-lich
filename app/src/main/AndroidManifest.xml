@@ -1,0 +1,732 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <queries><intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
+        <package android:name="com.android.deskclock" />
+        <package android:name="com.google.android.deskclock" />
+        <package android:name="com.miui.clock" />
+        <package android:name="com.sec.android.app.clockpackage" />
+        <package android:name="com.coloros.alarmclock" />
+        <package android:name="com.oneplus.deskclock" />
+        <package android:name="com.vivo.clock" />
+        <package android:name="com.android.BBKClock" />
+        <package android:name="com.huawei.deskclock" />
+        <intent>
+            <action android:name="android.intent.action.SHOW_ALARMS" />
+        </intent>
+    </queries>
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- Cho phép người dùng chọn "Không hạn chế pin" để thời tiết/nhắc việc không bị hệ thống tắt ngầm (không bắt buộc) -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- Đồng bộ lịch: chỉ ĐỌC Lịch hệ thống (tài khoản Google / Mi). Xin quyền khi bấm Kết nối lần đầu -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <!-- Mở khóa nhật kí bằng vân tay -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- Ghi âm đính kèm trong nhật kí (xin quyền khi bấm nút ghi âm lần đầu) -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Không bắt buộc có micro để cài app (máy không có micro chỉ không ghi âm được) -->
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <!-- Tự cập nhật: mở trình cài đặt APK bản mới tải từ GitHub -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Chỉ cần trên Android 9 trở xuống để tải thẻ ảnh về thư viện -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+
+    <application
+        android:allowBackup="true"
+        android:icon="@drawable/ic_launcher_adaptive"
+        android:roundIcon="@drawable/ic_launcher_adaptive"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.ThoiTiet">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Màn hình báo thức của Việc cần làm (công tắc "Báo như báo thức") -->
+        <activity
+            android:name=".TodoAlarmActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:turnScreenOn="true" />
+
+        <!-- Màn hình báo thức của Thuốc và Thói quen (công tắc "Báo thức kêu") -->
+        <activity
+            android:name=".MedAlarmActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:turnScreenOn="true" />
+
+        <!-- Chạm khối thời tiết trên widget: lấy GPS lúc app ở phía trước (không cần quyền vị trí chạy nền), tải lại thời tiết rồi tự đóng -->
+        <activity
+            android:name=".LocationRefreshActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:taskAffinity=""
+            android:theme="@style/Theme.ThoiTiet.Transparent" />
+
+        <!-- Nhận kết quả cài đặt bản cập nhật (PackageInstaller) -->
+        <receiver
+            android:name=".InstallResultReceiver"
+            android:exported="false" />
+
+        <!-- Nhận lệnh làm mới thời tiết (không còn dùng cho widget, giữ lại để tương thích) -->
+        <receiver
+            android:name=".WeatherRefreshReceiver"
+            android:exported="false" />
+
+        <!-- Widget kiểu "Âm lịch" -->
+        <receiver
+            android:name=".LunarHeroWidget"
+            android:label="Âm lịch"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_lunar_hero_info" />
+        </receiver>
+
+        <!-- Widget kiểu "Đồng hồ" -->
+        <receiver
+            android:name=".ClockHeroWidget"
+            android:label="Đồng hồ"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_clock_hero_info" />
+        </receiver>
+
+        <!-- Widget kiểu "Đồng hồ 2" -->
+        <receiver
+            android:name=".Clock2Widget"
+            android:label="Đồng hồ 2"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_clock2_info" />
+        </receiver>
+
+        <!-- Widget kiểu "Lịch xé" (kéo đổi cỡ 4x3 / 4x2 / 2x2) -->
+        <receiver
+            android:name=".CalendarPage2Widget"
+            android:label="Lịch xé"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_calendar2_info" />
+        </receiver>
+
+        <!-- Widget kiểu "Tối giản" -->
+        <receiver
+            android:name=".MinimalWidget"
+            android:label="Tối giản"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_minimal_info" />
+        </receiver>
+
+        <!-- Widget kiểu "Tối giản 2" -->
+        <receiver
+            android:name=".Minimal2Widget"
+            android:label="Tối giản 2"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_minimal2_info" />
+        </receiver>
+
+        <!-- Widget kiểu "Cổ điển" -->
+        <receiver
+            android:name=".ClassicWidget"
+            android:label="Cổ điển"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_classic_info" />
+        </receiver>
+
+        <!-- Widget kiểu "HTC lật" (4x3). Lật thẻ bằng báo thức chính xác đầu mỗi phút (xem HtcFlipRenderer.kt) -->
+        <receiver
+            android:name=".HtcFlipWidget"
+            android:label="HTC lật"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_htc_flip_info" />
+        </receiver>
+
+        <!-- Widget kiểu "Mr.Wind" -->
+        <receiver
+            android:name=".MrWindWidget"
+            android:label="Mr.Wind"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_mrwind_info" />
+        </receiver>
+
+        <!-- Widget kiểu "HPBD" -->
+        <receiver
+            android:name=".HpbdWidget"
+            android:label="HPBD"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_hpbd_info" />
+        </receiver>
+
+        <!-- Widget kiểu "Aurora" -->
+        <receiver
+            android:name=".AuroraWidget"
+            android:label="Aurora"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_aurora_info" />
+        </receiver>
+
+        <!-- Widget kiểu "Nền âm" -->
+        <receiver
+            android:name=".LunarBgWidget"
+            android:label="Nền âm"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_lunar_bg_info" />
+        </receiver>
+
+        <!-- Widget kiểu "Bento" -->
+        <receiver
+            android:name=".BentoWidget"
+            android:label="Bento"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_bento_info" />
+        </receiver>
+
+        <!-- Widget kiểu "Lịch tháng" -->
+        <receiver
+            android:name=".MonthCalendarWidget"
+            android:label="Lịch tháng"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_monthcal_info" />
+        </receiver>
+
+        <!-- Widget kiểu "Lịch tháng 2" (nút đổi tháng gửi intent tường minh tới chính receiver này) -->
+        <receiver
+            android:name=".MonthCalendar2Widget"
+            android:label="Lịch tháng 2"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_monthcal2_info" />
+        </receiver>
+
+        <!-- Widget kiểu "Việt Nam 2" (Hải đồ đêm) -->
+        <receiver
+            android:name=".Vietnam2Widget"
+            android:label="Việt Nam 2"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_vietnam2_info" />
+        </receiver>
+
+        <!-- Widget kiểu "Việt Nam 3" (Bản đồ nhiệt độ) -->
+        <receiver
+            android:name=".Vietnam3Widget"
+            android:label="Việt Nam 3"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_vietnam3_info" />
+        </receiver>
+
+        <!-- Widget kiểu "Việt Nam 4" (4x4) -->
+        <receiver
+            android:name=".Vietnam4Widget"
+            android:label="Việt Nam"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_vietnam4_info" />
+        </receiver>
+
+        <!-- Widget kiểu "Trống đồng" -->
+        <receiver
+            android:name=".TrongDongWidget"
+            android:label="Trống đồng"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_trongdong_info" />
+        </receiver>
+
+        <!-- Widget kiểu "Trống Đồng 2" -->
+        <receiver
+            android:name=".TrongDong2Widget"
+            android:label="Trống Đồng 2"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_trongdong2_info" />
+        </receiver>
+
+        <receiver
+            android:name=".ChimLacWidget"
+            android:label="Chim Lạc"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_chimlac_info" />
+        </receiver>
+
+        <!-- Widget kiểu "Cửa sổ" -->
+        <receiver
+            android:name=".WindowWidget"
+            android:label="Cửa sổ"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_window_info" />
+        </receiver>
+
+        <!-- Widget kiểu "Ô vòm" -->
+        <receiver
+            android:name=".ArchWidget"
+            android:label="Ô vòm"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_arch_info" />
+        </receiver>
+
+        <!-- Widget kiểu "Thời tiết" -->
+        <receiver
+            android:name=".WeatherForecastWidget"
+            android:label="Thời tiết"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_weather_info" />
+        </receiver>
+
+        <!-- Widget kiểu "Tranh" -->
+        <receiver
+            android:name=".PaintingWidget"
+            android:label="Tranh"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_painting_info" />
+        </receiver>
+
+        <!-- Widget kiểu "Neon" -->
+        <receiver
+            android:name=".NeonWidget"
+            android:label="Neon"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_neon_info" />
+        </receiver>
+
+        <!-- Widget kiểu "Sự kiện" -->
+        <receiver
+            android:name=".EventWidget"
+            android:label="Sự kiện"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_event_info" />
+        </receiver>
+
+        <!-- Widget kiểu "Giáng sinh" -->
+        <receiver
+            android:name=".XmasWidget"
+            android:label="Giáng sinh"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_xmas_info" />
+        </receiver>
+
+        <!-- Widget kiểu "Giáng sinh 2" -->
+        <receiver
+            android:name=".Xmas2Widget"
+            android:label="Giáng sinh 2"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_xmas2_info" />
+        </receiver>
+
+        <!-- Widget kiểu "Rừng thông" -->
+        <receiver
+            android:name=".PineWidget"
+            android:label="Rừng thông"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_pine_info" />
+        </receiver>
+
+        <!-- Widget kiểu "Người tuyết" -->
+        <receiver
+            android:name=".SnowmanWidget"
+            android:label="Người tuyết"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_snowman_info" />
+        </receiver>
+
+        <!-- Widget kiểu "Lịch 4x1" (chip "4x1"). Nhận thêm đổi ngày / giờ / múi giờ để chip hôm nay dời đúng lúc nửa đêm. -->
+        <receiver
+            android:name=".Cal4x1Widget"
+            android:label="Lịch 4x1"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_cal4x1_info" />
+        </receiver>
+
+        <!-- Widget kiểu "4x1 TT" (dự báo 7 ngày). Nhận thêm đổi ngày / giờ / múi giờ để chip hôm nay dời đúng lúc nửa đêm. -->
+        <receiver
+            android:name=".Cal4x1TtWidget"
+            android:label="Dự báo 4x1 TT"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_cal4x1_tt_info" />
+        </receiver>
+
+        <!-- Widget kiểu "Quote 4x1" (câu Daily Quote). Nhận thêm đổi ngày / giờ / múi giờ để câu đổi đúng lúc 0h. -->
+        <receiver
+            android:name=".Quote4x1Widget"
+            android:label="Quote 4x1"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_quote4x1_info" />
+        </receiver>
+
+        <!-- Widget kiểu "Sự kiện 2" (2x2). Nhận thêm đổi ngày / giờ / múi giờ để danh sách sự kiện đổi đúng lúc 0h. -->
+        <receiver
+            android:name=".Event2Widget"
+            android:label="Sự kiện 2"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_event2_info" />
+        </receiver>
+
+        <!-- Widget 2x1: Đồng hồ 2x1, Địa điểm 2x1, Ngày tháng 2x1 -->
+        <receiver
+            android:name=".Clock2x1Widget"
+            android:label="Đồng hồ 2x1"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_clock2x1_info" />
+        </receiver>
+
+        <!-- Widget kiểu "Clock 2x2" (2x2) -->
+        <receiver
+            android:name=".Clock2x2Widget"
+            android:label="Clock 2x2"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_clock2x2_info" />
+        </receiver>
+
+        <receiver
+            android:name=".Location2x1Widget"
+            android:label="Địa điểm 2x1"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_location2x1_info" />
+        </receiver>
+
+        <receiver
+            android:name=".Date2x1Widget"
+            android:label="Ngày tháng 2x1"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_date2x1_info" />
+        </receiver>
+
+        <!-- Widget kiểu "Mã QR" -->
+        <receiver
+            android:name=".QrCodeWidget"
+            android:label="Mã QR"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_qrcode_info" />
+        </receiver>
+
+        <!-- Widget kiểu "Mã QR" bản 2x2 (chỉ chip Mã QR) -->
+        <receiver
+            android:name=".QrCode2x2Widget"
+            android:label="Mã QR 2x2"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_qrcode_2x2_info" />
+        </receiver>
+
+        <receiver
+            android:name=".TodoAlarmReceiver"
+            android:directBootAware="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.mrwind.vn.ACTION_TRIGGER_TASK" />
+                <action android:name="com.mrwind.vn.ACTION_DAILY_RESET" />
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".ManualEventReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Nhắc hóa đơn: báo thức trước hạn / đúng hạn / hằng ngày khi quá hạn, nút "Đã thanh toán" trên thông báo -->
+        <receiver
+            android:name=".BillReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Nhắc thuốc và thói quen: báo thức từng liều, nút Đã uống / Báo lại / Bỏ qua trên thông báo -->
+        <receiver
+            android:name=".MedReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/share_file_paths" />
+        </provider>
+
+        <!-- FileProvider riêng cho APK cập nhật -->
+        <provider
+            android:name=".UpdateFileProvider"
+            android:authorities="${applicationId}.updateprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/update_file_paths" />
+        </provider>
+
+    </application>
+
+</manifest>
