@@ -18,6 +18,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.graphics.text.LineBreaker
 import android.media.MediaScannerConnection
 import android.os.Build
 import android.os.Environment
@@ -1207,7 +1208,7 @@ object ShareCardHelper {
                 )
                 .setLineSpacing(0f, 1.15f)
             if (a == 3 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                builder.setJustificationMode(Layout.JUSTIFICATION_MODE_INTER_WORD)
+                builder.setJustificationMode(LineBreaker.JUSTIFICATION_MODE_INTER_WORD)
             }
             out.add(builder.build())
             if (nl < 0) break

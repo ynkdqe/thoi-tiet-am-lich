@@ -56,7 +56,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -2096,8 +2095,9 @@ private fun McPaper(
     val headline = remember(date, theme) { mcOccasionHeadline(theme, info) ?: engine.blessing(info) }
     val firstHour = remember(date) { engine.firstHourCanChi(info) }
     val note = remember(date) { AppPrefs.getLunarDayNote(context, date.key()).trim() }
-    val syncOccs by produceState(initialValue = emptyList<SyncOcc>(), date) {
-        value = withContext(Dispatchers.IO) {
+    var syncOccs by remember(context, date) { mutableStateOf(emptyList<SyncOcc>()) }
+    LaunchedEffect(context, date) {
+        syncOccs = withContext(Dispatchers.IO) {
             CalendarSyncHelper.loadRange(context, date, date)[date.key()].orEmpty()
         }
     }
