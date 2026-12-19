@@ -17,6 +17,12 @@ import androidx.work.WorkerParameters
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
+import com.mrwind.shared.weather.Daily
+import com.mrwind.shared.weather.Hourly
+import com.mrwind.shared.weather.Place
+import com.mrwind.shared.weather.WeatherClient
+import com.mrwind.shared.weather.describeWeatherCode as sharedWeatherDescription
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -25,7 +31,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
-import java.net.URLEncoder
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -86,55 +91,25 @@ object WeatherService {
         }
     }
 
+    // Giữ HttpURLConnection trên Android. Cả hai nơi gọi đều chạy trên Dispatchers.IO.
+    private val client = WeatherClient { url ->
+        val connection = URL(url).openConnection() as HttpURLConnection
+        try {
+            connection.connectTimeout = 10_000
+            connection.readTimeout = 10_000
+            check(connection.responseCode == HttpURLConnection.HTTP_OK)
+            connection.inputStream.bufferedReader().use { it.readText() }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     suspend fun searchLocationsByName(query: String): List<SearchLocationResult> =
         withContext(Dispatchers.IO) {
-            val trimmed = query.trim()
-            if (trimmed.isEmpty()) return@withContext emptyList()
             try {
-                val encoded = URLEncoder.encode(trimmed, "UTF-8")
-                val urlStr =
-                    "https://geocoding-api.open-meteo.com/v1/search?name=$encoded&count=8&language=vi&format=json"
-                val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
-                    requestMethod = "GET"
-                    connectTimeout = 10000
-                    readTimeout = 10000
-                }
-                if (conn.responseCode != HttpURLConnection.HTTP_OK) {
-                    conn.disconnect()
-                    return@withContext emptyList()
-                }
-                val body = conn.inputStream.bufferedReader().use { it.readText() }
-                conn.disconnect()
-
-                val root = JSONObject(body)
-                val arr = root.optJSONArray("results") ?: return@withContext emptyList()
-                val out = mutableListOf<SearchLocationResult>()
-                for (i in 0 until arr.length()) {
-                    val item = arr.optJSONObject(i) ?: continue
-                    val name = item.optString("name", "").trim()
-                    if (name.isEmpty()) continue
-                    val admin2 = item.optString("admin2", "").trim().takeIf { it.isNotEmpty() }
-                    val admin1 = item.optString("admin1", "").trim().takeIf { it.isNotEmpty() }
-                    val country = item.optString("country", "").trim().takeIf { it.isNotEmpty() }
-                    val parts = listOfNotNull(
-                        name,
-                        admin2?.takeIf { it != name },
-                        admin1?.takeIf { it != name && it != admin2 },
-                        country?.takeIf { it != "Việt Nam" && it != "Vietnam" }
-                    )
-                    val lat = item.optDouble("latitude", Double.NaN)
-                    val lon = item.optDouble("longitude", Double.NaN)
-                    if (!lat.isNaN() && !lon.isNaN()) {
-                        out.add(
-                            SearchLocationResult(
-                                displayName = parts.joinToString(", "),
-                                lat = lat,
-                                lon = lon
-                            )
-                        )
-                    }
-                }
-                out
+                client.search(query).map { SearchLocationResult(it.name, it.lat, it.lon) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
                 emptyList()
             }
@@ -559,68 +534,19 @@ object WeatherService {
         return null
     }
 
-    /** % mưa cao nhất mỗi ngày, tính từ hourly.precipitation_probability (theo thứ tự ngày của daily.time). -1 = không có. */
-    private fun rainMaxFromHourly(daily: JSONObject?, hourly: JSONObject?): List<Int> {
-        val days = daily?.optJSONArray("time") ?: return emptyList()
-        val hTimes = hourly?.optJSONArray("time")
-        val hPops = hourly?.optJSONArray("precipitation_probability")
-        val out = MutableList(days.length()) { -1 }
-        if (hTimes == null || hPops == null) return out
-        val dayIndex = HashMap<String, Int>()
-        for (i in 0 until days.length()) dayIndex[days.optString(i, "")] = i
-        for (h in 0 until minOf(hTimes.length(), hPops.length())) {
-            if (hPops.isNull(h)) continue
-            val idx = dayIndex[hTimes.optString(h, "").take(10)] ?: continue
-            out[idx] = maxOf(out[idx], hPops.optInt(h, -1))
-        }
-        return out
-    }
-
-    /** Chỉ xin % mưa theo ngày ở chế độ Tự động (không chọn mô hình). Lỗi / không có -> danh sách toàn -1. */
-    private fun fetchAutoDailyRain(lat: Double, lon: Double, days: Int): List<Int> {
-        return try {
-            val urlStr = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
-                "&daily=precipitation_probability_max&timezone=auto&forecast_days=$days"
-            val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 10000
-                readTimeout = 10000
-            }
-            if (conn.responseCode != HttpURLConnection.HTTP_OK) {
-                conn.disconnect()
-                return emptyList()
-            }
-            val body = conn.inputStream.bufferedReader().use { it.readText() }
-            conn.disconnect()
-            val arr = JSONObject(body).optJSONObject("daily")?.optJSONArray("precipitation_probability_max")
-                ?: return emptyList()
-            List(arr.length()) { if (arr.isNull(it)) -1 else arr.optInt(it, -1) }
-        } catch (_: Exception) {
-            emptyList()
-        }
-    }
-
-    private fun parseDailyForecastItems(daily: JSONObject?): List<DailyForecastItem> {
-        if (daily == null) return emptyList()
-        val times = daily.optJSONArray("time") ?: return emptyList()
-        val codes = daily.optJSONArray("weather_code")
-        val maxArr = daily.optJSONArray("temperature_2m_max")
-        val minArr = daily.optJSONArray("temperature_2m_min")
-        val rainArr = daily.optJSONArray("precipitation_probability_max")
-
+    private fun parseDailyForecastItems(daily: Daily): List<DailyForecastItem> {
         val vnTz = TimeZone.getTimeZone("Asia/Ho_Chi_Minh")
         val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = vnTz }
         val dayFmt = SimpleDateFormat("EEE", Locale("vi", "VN")).apply { timeZone = vnTz }
         val dateFmt = SimpleDateFormat("dd/MM", Locale.US).apply { timeZone = vnTz }
 
         val out = mutableListOf<DailyForecastItem>()
-        for (i in 0 until times.length()) {
-            val dateStr = times.optString(i, "")
+        for ((i, dateStr) in daily.time.withIndex()) {
             if (dateStr.isEmpty()) continue
             val dateObj = parser.parse(dateStr)
-            val code = codes?.optInt(i, 0) ?: 0
-            val maxVal = maxArr?.optDouble(i, Double.NaN) ?: Double.NaN
-            val minVal = minArr?.optDouble(i, Double.NaN) ?: Double.NaN
+            val code = daily.code.getOrNull(i) ?: 0
+            val maxVal = daily.max.getOrNull(i) ?: Double.NaN
+            val minVal = daily.min.getOrNull(i) ?: Double.NaN
             val maxStr = if (maxVal.isNaN()) "--°" else "${maxVal.roundToInt()}°"
             val minStr = if (minVal.isNaN()) "--°" else "${minVal.roundToInt()}°"
             val dayLbl = if (i == 0) {
@@ -637,31 +563,14 @@ object WeatherService {
                     maxTemp = maxStr,
                     minTemp = minStr,
                     description = describeWeatherCode(code),
-                    rainChance = rainArr?.let { if (it.isNull(i)) -1 else it.optInt(i, -1) } ?: -1
+                    rainChance = daily.rain.getOrNull(i) ?: -1
                 )
             )
         }
         return out
     }
 
-    /**
-     * Lấy dự báo theo nguồn người dùng chọn. Nếu nguồn đó lỗi hoặc không có dữ liệu cho vị trí này
-     * thì tự quay về chế độ Tự động để app không bị trống thời tiết.
-     */
-    private fun fetchCombinedForecast(
-        lat: Double,
-        lon: Double,
-        locationName: String,
-        forecastDays: Int,
-        modelId: String = ""
-    ): CombinedForecastPayload? {
-        if (modelId.isNotEmpty()) {
-            fetchForecastOnce(lat, lon, locationName, forecastDays, modelId)?.let { return it }
-        }
-        return fetchForecastOnce(lat, lon, locationName, forecastDays, "")
-    }
-
-    private fun fetchForecastOnce(
+    private suspend fun fetchCombinedForecast(
         lat: Double,
         lon: Double,
         locationName: String,
@@ -669,59 +578,16 @@ object WeatherService {
         modelId: String
     ): CombinedForecastPayload? {
         return try {
-            val safeDays = forecastDays.coerceIn(2, 14)
-            val urlStr =
-                "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
-                    "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m" +
-                    "&hourly=temperature_2m,weather_code,precipitation_probability,precipitation,uv_index" +
-                    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
-                    "&timezone=auto&forecast_days=$safeDays" +
-                    (if (modelId.isNotEmpty()) "&models=$modelId" else "")
-
-            val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 10000
-                readTimeout = 10000
-            }
-
-            if (conn.responseCode != HttpURLConnection.HTTP_OK) {
-                conn.disconnect()
-                return null
-            }
-
-            val body = conn.inputStream.bufferedReader().use { it.readText() }
-            conn.disconnect()
-
-            val root = JSONObject(body)
-            val current = root.optJSONObject("current") ?: return null
-            // Mô hình được chọn không có dữ liệu hiện tại cho vị trí này -> trả null để quay về Tự động
-            if (modelId.isNotEmpty() &&
-                (current.isNull("temperature_2m") || current.isNull("weather_code"))
-            ) return null
-            val daily = root.optJSONObject("daily")
-            val hourly = root.optJSONObject("hourly")
-
-            val tempNow = current.optDouble("temperature_2m", Double.NaN)
-            val humidityNow = current.optInt("relative_humidity_2m", -1)
-            val windNow = current.optDouble("wind_speed_10m", Double.NaN)
-            val wCode = current.optInt("weather_code", 0)
-
-            var dailyItems = parseDailyForecastItems(daily)
-            // Một số nguồn/mô hình không có "xác suất mưa theo ngày" (trả về null). Khi đó thử lấy từ hourly cùng nguồn,
-            // vẫn không có thì hỏi thêm chế độ Tự động chỉ riêng % mưa. Không có thì để -1 (widget tự ẩn dòng mưa).
-            if (dailyItems.isNotEmpty() && dailyItems.all { it.rainChance < 0 }) {
-                var rains = rainMaxFromHourly(daily, hourly)
-                if (rains.all { it < 0 }) rains = fetchAutoDailyRain(lat, lon, safeDays)
-                if (rains.any { it >= 0 }) {
-                    dailyItems = dailyItems.mapIndexed { idx, it -> it.copy(rainChance = rains.getOrElse(idx) { -1 }) }
-                }
-            }
-            val maxToday = daily?.optJSONArray("temperature_2m_max")?.optDouble(0, Double.NaN) ?: Double.NaN
-            val minToday = daily?.optJSONArray("temperature_2m_min")?.optDouble(0, Double.NaN) ?: Double.NaN
-
-            // Múi giờ của địa điểm (nguồn dự báo trả về khi xin timezone=auto). Địa điểm ở VN -> +7 như cũ.
-            val tzId = AppTz.normalizeId(root.optString("timezone", ""))
-            val slots = extractNextFourHours(hourly, AppTz.fromIdOrNull(tzId) ?: AppTz.vn())
+            val report = client.loadReport(Place(locationName, lat, lon), forecastDays, modelId)
+            val tempNow = report.current.temp ?: Double.NaN
+            val humidityNow = report.current.humidity ?: -1
+            val windNow = report.current.wind ?: Double.NaN
+            val wCode = report.current.code ?: 0
+            val dailyItems = parseDailyForecastItems(report.daily)
+            val maxToday = report.daily.max.firstOrNull() ?: Double.NaN
+            val minToday = report.daily.min.firstOrNull() ?: Double.NaN
+            val tzId = AppTz.normalizeId(report.timezone)
+            val slots = extractNextFourHours(report.hourly, AppTz.fromIdOrNull(tzId) ?: AppTz.vn())
 
             val cache = WeatherCache(
                 locationName = locationName,
@@ -744,64 +610,45 @@ object WeatherService {
             CombinedForecastPayload(
                 cache = cache,
                 dailyItems = dailyItems,
-                hourlyJson = buildHourlyJson(hourly),
+                hourlyJson = buildHourlyJson(report.hourly),
                 tzId = tzId
             )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             null
         }
     }
 
     /** Rút gọn dự báo theo giờ (48 giờ đầu) thành JSON để tính cảnh báo thời tiết. */
-    private fun buildHourlyJson(hourly: JSONObject?): String {
-        if (hourly == null) return "[]"
-        val times = hourly.optJSONArray("time") ?: return "[]"
-        val temps = hourly.optJSONArray("temperature_2m")
-        val codes = hourly.optJSONArray("weather_code")
-        val pops = hourly.optJSONArray("precipitation_probability")
-        val precs = hourly.optJSONArray("precipitation")
-        val uvs = hourly.optJSONArray("uv_index")
+    internal fun buildHourlyJson(hourly: Hourly): String {
         val out = JSONArray()
-        for (i in 0 until minOf(times.length(), 48)) {
-            val o = JSONObject()
-            o.put("t", times.optString(i, ""))
-            val temp = temps?.optDouble(i, Double.NaN) ?: Double.NaN
-            if (!temp.isNaN()) o.put("temp", temp)
-            o.put("code", codes?.optInt(i, 0) ?: 0)
-            o.put("pop", pops?.optInt(i, 0) ?: 0)
-            val pr = precs?.optDouble(i, 0.0) ?: 0.0
-            o.put("pr", if (pr.isNaN()) 0.0 else pr)
-            val uv = uvs?.optDouble(i, 0.0) ?: 0.0
-            o.put("uv", if (uv.isNaN()) 0.0 else uv)
-            out.put(o)
+        for ((i, time) in hourly.time.take(48).withIndex()) {
+            val row = JSONObject()
+            row.put("t", time)
+            hourly.temp.getOrNull(i)?.let { row.put("temp", it) }
+            row.put("code", hourly.code.getOrNull(i) ?: 0)
+            // Cảnh báo Android vẫn dùng 0 khi không có xác suất mưa.
+            row.put("pop", hourly.rain.getOrNull(i) ?: 0)
+            row.put("pr", hourly.precipitation.getOrNull(i) ?: 0.0)
+            row.put("uv", hourly.uv.getOrNull(i) ?: 0.0)
+            out.put(row)
         }
         return out.toString()
     }
 
-    private fun extractNextFourHours(hourly: JSONObject?, tz: TimeZone): List<String> {
-        if (hourly == null) return emptyList()
-        val times: JSONArray = hourly.optJSONArray("time") ?: return emptyList()
-        val temps: JSONArray = hourly.optJSONArray("temperature_2m") ?: return emptyList()
-
+    private fun extractNextFourHours(hourly: Hourly, tz: TimeZone): List<String> {
+        if (hourly.temp.isEmpty()) return emptyList()
         val fmt = SimpleDateFormat("yyyy-MM-dd'T'HH:00", Locale.US).apply {
             timeZone = tz
         }
         val nowSlot = fmt.format(Date())
-
-        var startIndex = 0
-        for (i in 0 until times.length()) {
-            val t = times.optString(i, "")
-            if (t >= nowSlot) {
-                startIndex = i
-                break
-            }
-        }
-
+        val startIndex = hourly.time.indexOfFirst { it >= nowSlot }.coerceAtLeast(0)
         val result = mutableListOf<String>()
         var idx = startIndex
-        while (idx < times.length() && result.size < 4) {
-            val tStr = times.optString(idx, "")
-            val tempVal = temps.optDouble(idx, Double.NaN)
+        while (idx < hourly.time.size && result.size < 4) {
+            val tStr = hourly.time[idx]
+            val tempVal = hourly.temp.getOrNull(idx) ?: Double.NaN
             val hhMm = if (tStr.length >= 16) tStr.substring(11, 16) else "--:--"
             val tempText = if (tempVal.isNaN()) "--°" else "${tempVal.roundToInt()}°"
             result.add("$hhMm $tempText")
@@ -810,23 +657,7 @@ object WeatherService {
         return result
     }
 
-    fun describeWeatherCode(code: Int): String = when (code) {
-        0 -> "Trời quang"
-        1 -> "Ít mây"
-        2 -> "Mây rải rác"
-        3 -> "Nhiều mây"
-        45, 48 -> "Có sương mù"
-        51, 53, 55 -> "Mưa phùn"
-        56, 57 -> "Mưa phùn lạnh"
-        61, 63, 65 -> "Có mưa"
-        66, 67 -> "Mưa lạnh"
-        71, 73, 75, 77 -> "Tuyết / Mưa đá"
-        80, 81, 82 -> "Mưa rào"
-        85, 86 -> "Mưa rào tuyết"
-        95 -> "Có dông"
-        96, 99 -> "Dông kèm mưa đá"
-        else -> "Thời tiết ổn định"
-    }
+    fun describeWeatherCode(code: Int): String = sharedWeatherDescription(code)
 
     fun scheduleTwoHourlySync(context: Context) {
         val constraints = Constraints.Builder()

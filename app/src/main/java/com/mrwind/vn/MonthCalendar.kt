@@ -1,5 +1,6 @@
 package com.mrwind.vn
 
+import com.mrwind.shared.ui.CalendarDayCell
 import android.content.Context
 import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.runtime.snapshotFlow
@@ -1228,16 +1229,15 @@ private fun McDayCell(
         info.isMungMot || info.isRam -> Color(0xFFE08A00)
         else -> palette.textSecondary
     }
-    // Mùng 1 ghi cả tháng (vd 1/10), các ngày khác chỉ ghi ngày Âm
-    val lunarText = if (info.isMungMot) {
-        "${info.lunarDay}/${info.lunarMonth}" + (if (info.lunarLeap) "n" else "")
-    } else {
-        info.lunarDay.toString()
-    }
 
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+    CalendarDayCell(
+        solarDay = info.date.day,
+        lunarDay = info.lunarDay,
+        lunarMonth = info.lunarMonth,
+        leap = info.lunarLeap,
+        selected = sel,
+        solarColor = solarColor,
+        lunarColor = lunarColor,
         modifier = modifier
             .height(60.dp)
             .graphicsLayer {
@@ -1303,21 +1303,6 @@ private fun McDayCell(
             .clickable(onClick = onClick)
             .padding(vertical = 3.dp)
     ) {
-        Text(
-            info.date.day.toString(),
-            fontSize = 16.sp,
-            fontWeight = if (sel) FontWeight.ExtraBold else FontWeight.SemiBold,
-            color = solarColor,
-            maxLines = 1
-        )
-        Text(
-            lunarText,
-            fontSize = 10.5.sp,
-            fontWeight = if (info.isMungMot || info.isRam) FontWeight.Bold else FontWeight.Normal,
-            color = lunarColor,
-            maxLines = 1,
-            softWrap = false
-        )
         Spacer(modifier = Modifier.height(3.dp))
         Row(
             horizontalArrangement = Arrangement.spacedBy(2.dp),

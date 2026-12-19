@@ -1,5 +1,6 @@
 package com.mrwind.vn
 
+import com.mrwind.shared.ui.ForecastHourCard
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -286,6 +287,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import com.mrwind.shared.lunar.newMoonDayNumber
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -7113,32 +7115,6 @@ private fun jdFromDate(dd: Int, mm: Int, yy: Int): Int {
         jd = dd + (153 * m + 2) / 5 + 365 * y + y / 4 - 32083
     }
     return jd
-}
-
-private fun newMoonDayNumber(k: Int, timeZoneOffset: Double = 7.0): Int {
-    val t = k / 1236.85
-    val t2 = t * t
-    val t3 = t2 * t
-    val dr = Math.PI / 180.0
-    var jd1 = 2415020.75933 + 29.53058868 * k + 0.0001178 * t2 - 0.000000155 * t3
-    jd1 += 0.00033 * Math.sin((166.56 + 132.87 * t - 0.009173 * t2) * dr)
-    val m = 359.2242 + 29.10535608 * k - 0.0000333 * t2 - 0.00000347 * t3
-    val mpr = 306.0253 + 385.81691806 * k + 0.0107306 * t2 + 0.00001236 * t3
-    val f = 21.2964 + 390.67050646 * k - 0.0016528 * t2 - 0.00000239 * t3
-    var c1 = (0.1734 - 0.000393 * t) * Math.sin(m * dr) + 0.0021 * Math.sin(2 * m * dr)
-    c1 = c1 - 0.4068 * Math.sin(mpr * dr) + 0.0161 * Math.sin(2 * mpr * dr)
-    c1 = c1 - 0.0004 * Math.sin(3 * mpr * dr)
-    c1 = c1 + 0.0104 * Math.sin(2 * f * dr) - 0.0051 * Math.sin((m + mpr) * dr)
-    c1 = c1 - 0.0074 * Math.sin((m - mpr) * dr) + 0.0004 * Math.sin((2 * f + m) * dr)
-    c1 = c1 - 0.0004 * Math.sin((2 * f - m) * dr) - 0.0006 * Math.sin((2 * f + mpr) * dr)
-    c1 = c1 + 0.0010 * Math.sin((2 * f - mpr) * dr) + 0.0005 * Math.sin((mpr + 2 * m) * dr)
-    val deltat = if (t < -11) {
-        0.001 + 0.000839 * t + 0.0002261 * t2 - 0.00000845 * t3 - 0.000000081 * t3 * t
-    } else {
-        -0.000278 + 0.000265 * t + 0.000262 * t2
-    }
-    val jdNew = jd1 + c1 - deltat
-    return floor(jdNew + 0.5 + timeZoneOffset / 24.0).toInt()
 }
 
 private fun sunLongitude(jdn: Double, timeZoneOffset: Double = 7.0): Double {
@@ -23806,22 +23782,16 @@ private fun CompactWeatherHero(
                     val itemW = maxWidth / minOf(5, hours.size)
                     Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
                         hours.forEachIndexed { idx, (time, icon, temp) ->
-                            // 3 hàng: giờ / icon thời tiết / nhiệt độ
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier.width(itemW)
-                            ) {
-                                Text(
-                                    time,
-                                    fontSize = 9.sp,
-                                    fontWeight = if (idx == 0) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (idx == 0) palette.accentText(accentColor) else palette.textSecondary,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                                Text(icon, fontSize = 15.sp, lineHeight = 19.sp, maxLines = 1)
-                                Text(temp, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = palette.textPrimary, maxLines = 1)
-                            }
+                            ForecastHourCard(
+                                time = time,
+                                condition = icon,
+                                temperature = temp,
+                                first = idx == 0,
+                                timeColor = if (idx == 0) palette.accentText(accentColor) else palette.textSecondary,
+                                temperatureColor = palette.textPrimary,
+                                modifier = Modifier.width(itemW),
+                                compact = true
+                            )
                         }
                     }
                 }
