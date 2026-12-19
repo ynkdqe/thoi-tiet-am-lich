@@ -1,6 +1,6 @@
 # Thời tiết và Âm lịch trên Android và iOS
 
-Bản thiết kế chờ duyệt · 19/12/2026 · nhánh `plan/kmp-ios` · mốc Android `e13a4e9`
+Thiết kế đã duyệt · 19/12/2026 · nhánh `plan/kmp-ios` · mốc Android `e13a4e9`
 
 ## Quyết định và mục tiêu
 
