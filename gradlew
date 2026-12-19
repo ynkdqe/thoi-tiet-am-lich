@@ -34,7 +34,7 @@ die () {
     exit 1
 } >&2
 
-DEFAULT_JVM_OPTS='"-Xmx64m" "-Xms64m"'
+DEFAULT_JVM_OPTS="-Xmx64m -Xms64m"
 
 EXECUTABLE=false
 
