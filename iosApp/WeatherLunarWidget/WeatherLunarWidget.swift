@@ -83,6 +83,14 @@ private struct WeatherCard: View {
 }
 
 @main
+struct WeatherWidgets: WidgetBundle {
+    var body: some Widget {
+        WeatherLunarWidget()
+        GGGWidget()
+        GoldWidget()
+    }
+}
+
 struct WeatherLunarWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "WeatherLunarWidget", provider: Provider()) { entry in

@@ -1,0 +1,190 @@
+import Foundation
+
+enum BoardDay {
+    static let vietnam = TimeZone(identifier: "Asia/Ho_Chi_Minh")!
+
+    static func key(_ date: Date, zone: TimeZone = .current, pattern: String = "yyyy-MM-dd") -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = zone
+        formatter.dateFormat = pattern
+        return formatter.string(from: date)
+    }
+
+    static func midnight(after date: Date, zone: TimeZone) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        return calendar.dateInterval(of: .day, for: date)!.end
+    }
+}
+
+func price(_ value: Double?, digits: Int = 2, minimum: Int = 0) -> String {
+    guard let value, value.isFinite else { return "—" }
+    let formatter = NumberFormatter()
+    formatter.locale = Locale(identifier: "vi_VN")
+    formatter.numberStyle = .decimal
+    formatter.minimumFractionDigits = minimum
+    formatter.maximumFractionDigits = digits
+    return formatter.string(from: NSNumber(value: value)) ?? "—"
+}
+
+struct MarketRow: Codable, Identifiable {
+    let name: String
+    let buy: Double?
+    let sell: Double?
+    let transfer: Double?
+    var id: String { name }
+
+    func convert(_ input: String, toVND: Bool, byTransfer: Bool) -> String {
+        let decimal = input.replacingOccurrences(of: ",", with: ".")
+        guard let amount = Double(decimal), amount.isFinite, amount >= 0,
+              let rate = toVND ? (byTransfer ? transfer : buy) : sell, rate > 0 else { return "—" }
+        let total = toVND ? amount * rate : amount / rate
+        return price(total, digits: toVND ? 0 : (total < 0.01 ? 8 : 2))
+    }
+}
+
+struct MarketTable: Codable {
+    let updated: String
+    let quotes: [MarketRow]
+    func row(_ code: String) -> MarketRow? { quotes.first { $0.name == code } }
+}
+
+struct Punches: Codable {
+    let checkIn: String?
+    let checkOut: String?
+    let status: String
+    let late: Bool
+    let detail: String?
+
+    var hasTimes: Bool { checkIn != nil || checkOut != nil }
+    var subtitle: String {
+        if hasTimes { return "Vào: \(checkIn ?? "--:--")  |  Ra: \(checkOut ?? "--:--")" }
+        return detail ?? (status.isEmpty ? "Chưa có dữ liệu chấm công" : "Chưa ghi nhận giờ vào/ra")
+    }
+}
+
+struct PendingTasks: Codable {
+    let openCount: Int64
+    let ticketId: String?
+    let title: String?
+    var badge: String {
+        guard openCount > 0 else { return "" }
+        return [ticketId, title].compactMap { $0 }.joined(separator: " ")
+    }
+}
+
+enum Panel: Int, CaseIterable, Codable {
+    case rates, gold, attendance, tickets
+    var title: String { ["Tỉ giá", "Giá vàng", "Bảng chấm công", "Ticket công việc"][rawValue] }
+    var icon: String { ["arrow.left.arrow.right.circle", "chart.bar.fill", "clock", "checklist"][rawValue] }
+    var personal: Bool { self == .attendance || self == .tickets }
+    var next: Panel { Panel(rawValue: (rawValue + 1) % Self.allCases.count) ?? .rates }
+}
+
+struct CardLine {
+    var title: String
+    var text: String
+    var badge = ""
+    var alert = false
+    var second: String?
+    var stale = false
+}
+
+struct Dashboard: Codable {
+    var version = 1
+    var days: [WidgetSnapshot.Day] = []
+    var rates: MarketTable?
+    var gold: MarketTable?
+    var attendance: Punches?
+    var workDay: String?
+    var tickets: PendingTasks?
+    var configured = false
+    var saved: [Panel: Date] = [:]
+    var failures: [Panel: Int] = [:]
+
+    mutating func clearWork(configured: Bool) {
+        self.configured = configured
+        attendance = nil
+        workDay = nil
+        tickets = nil
+        for panel in [Panel.attendance, .tickets] {
+            saved[panel] = nil
+            failures[panel] = nil
+        }
+    }
+
+    mutating func fail(_ panel: Panel, code: Int) {
+        if panel.personal && [401, 403].contains(code) {
+            clearWork(configured: true)
+            failures[.attendance] = code
+            failures[.tickets] = code
+        } else {
+            if panel.personal && (400...499).contains(code) && code != 429 {
+                if panel == .attendance { attendance = nil; workDay = nil } else { tickets = nil }
+                saved[panel] = nil
+            }
+            failures[panel] = code
+        }
+    }
+
+    func line(_ panel: Panel, at now: Date) -> CardLine {
+        var line = CardLine(title: panel.title, text: "Chưa có dữ liệu")
+        if panel.personal && !configured {
+            line.text = "Cấu hình GGG trong ứng dụng"
+            return line
+        }
+        if let code = failures[panel] {
+            switch code {
+            case 400: line.text = "Kiểm tra tham số yêu cầu"
+            case 401, 403: line.text = "Kiểm tra quyền truy cập"
+            case 404: line.text = "Kiểm tra API và hồ sơ nhân viên"
+            default: line.text = "Chưa cập nhật được"
+            }
+        }
+        switch panel {
+        case .rates:
+            guard let rates else { return line }
+            line.text = "USD: \(price(rates.row("USD")?.sell)) đ  |  EUR: \(price(rates.row("EUR")?.sell)) đ"
+        case .gold:
+            guard let gold else { return line }
+            let sjc = gold.row("Miếng SJC")
+            let world = gold.row("XAU/USD")
+            func millions(_ value: Double?) -> String { price(value.map { $0 / 1_000_000 }, digits: 3, minimum: 2) }
+            line.text = "SJC  \(millions(sjc?.buy)) / \(millions(sjc?.sell)) triệu đ/lượng"
+            line.second = "Thế giới  \(price(world?.buy)) / \(price(world?.sell)) USD/oz"
+        case .attendance:
+            guard let attendance, workDay == BoardDay.key(now, zone: BoardDay.vietnam) else {
+                if failures[panel] == nil { line.text = "Chưa có dữ liệu chấm công" }
+                return line
+            }
+            if attendance.hasTimes, let detail = attendance.detail { line.title = detail }
+            line.text = attendance.subtitle
+            line.badge = attendance.status
+            line.alert = attendance.late
+        case .tickets:
+            guard let tickets else { return line }
+            line.text = "\(tickets.openCount) ticket đang xử lý"
+            line.badge = tickets.badge
+        }
+        let ttl: TimeInterval = panel.personal ? 7200 : 3600
+        let fresh = saved[panel].map { (0..<ttl).contains(now.timeIntervalSince($0)) } ?? false
+        line.stale = failures[panel] != nil || !fresh
+        return line
+    }
+
+    // Only the selected quotes and display fields belong in the App Group.
+    var summary: Dashboard {
+        var result = self
+        if let rates { result.rates = MarketTable(updated: rates.updated, quotes: rates.quotes.filter { ["USD","EUR"].contains($0.name) }) }
+        if let gold { result.gold = MarketTable(updated: gold.updated, quotes: gold.quotes.filter { ["Miếng SJC","XAU/USD"].contains($0.name) }) }
+        return result
+    }
+
+    static func load(_ url: URL?) -> Dashboard {
+        guard let url, let data = try? Data(contentsOf: url),
+              let value = try? JSONDecoder().decode(Self.self, from: data), value.version == 1 else { return Dashboard() }
+        return value
+    }
+}

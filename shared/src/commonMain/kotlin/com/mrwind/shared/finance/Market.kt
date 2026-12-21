@@ -1,5 +1,6 @@
 package com.mrwind.shared.finance
 
+import kotlinx.serialization.Serializable
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.serialization.json.Json
@@ -8,6 +9,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonObject
 
+@Serializable
 data class Quote(
     val name: String,
     val buy: Double?,
@@ -15,6 +17,7 @@ data class Quote(
     val transfer: Double? = null
 )
 
+@Serializable
 data class MarketBoard(val updated: String, val quotes: List<Quote>) {
     init {
         require(quotes.isNotEmpty())

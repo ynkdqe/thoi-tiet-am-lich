@@ -8,19 +8,8 @@ data class WeatherData(val temperatureC: Int, val city: String, val weatherCode:
 @Serializable
 data class ExchangeRateData(val usd: Double?, val eur: Double?)
 
-@Serializable
-data class AttendanceData(
-    val checkIn: String?,
-    val checkOut: String?,
-    val status: String,
-    val late: Boolean,
-    val detail: String? = null
-) {
-    val hasHours get() = checkIn != null || checkOut != null
-}
-
-@Serializable
-data class WorkTicketData(val openCount: Long, val ticketId: String?, val title: String?)
+typealias AttendanceData = com.mrwind.shared.dashboard.AttendanceData
+typealias WorkTicketData = com.mrwind.shared.dashboard.WorkTicketData
 
 @Serializable
 data class DailyData(

@@ -3,22 +3,75 @@ import Shared
 import SwiftUI
 import WidgetKit
 import OSLog
+import BackgroundTasks
+
+private let refreshID = (Bundle.main.bundleIdentifier ?? "") + ".dashboard"
 
 @main
+@MainActor
 struct WeatherLunarApp: App {
+    @Environment(\.scenePhase) private var phase
+    @StateObject private var store = DashboardStore()
     @State private var widgetVisit = 0
+    @State private var tab = 0
+    @State private var market = Panel.rates
+
+    private func schedule() {
+        let request = BGAppRefreshTaskRequest(identifier: refreshID)
+        request.earliestBeginDate = Date(timeIntervalSinceNow: 1800)
+        try? BGTaskScheduler.shared.submit(request)
+    }
 
     var body: some Scene {
         WindowGroup {
-            WeatherView()
-                .id(widgetVisit)
-                .ignoresSafeArea(.keyboard)
-                .onOpenURL { url in
-                    if url.scheme == "weatherlunar" && url.host == "home" {
-                        widgetVisit += 1
-                    }
+            TabView(selection: $tab) {
+                WeatherView()
+                    .id(widgetVisit)
+                    .ignoresSafeArea(.keyboard)
+                    .tabItem { Label("Trang chủ", systemImage: "cloud.sun.fill") }.tag(0)
+                FinanceView(store: store, panel: $market)
+                    .tabItem { Label("Tỉ giá & vàng", systemImage: "chart.line.uptrend.xyaxis") }.tag(1)
+                GGGSettings(store: store)
+                    .tabItem { Label("GGG", systemImage: "square.grid.2x2") }.tag(2)
+            }
+            .tint(.teal)
+            .onOpenURL { url in
+                guard url.scheme == "weatherlunar" else { return }
+                switch url.host {
+                case "home":
+                    tab = 0
+                    widgetVisit += 1
+                case "gold":
+                    market = .gold
+                    tab = 1
+                case "ggg": tab = 2
+                default: return
                 }
+                Task { await store.refresh(manual: true) }
+            }
+            .task(id: phase) {
+                guard phase == .active else { return }
+                await store.refresh()
+                while !Task.isCancelled {
+                    do { try await Task.sleep(nanoseconds: 1_800_000_000_000) } catch { return }
+                    await store.refresh()
+                    try? await MainViewControllerKt.refreshSavedWeather(host: AppHost())
+                }
+            }
         }
+        .onChange(of: phase) { value in
+            if value == .background { schedule() }
+        }
+        .backgroundTask(.appRefresh(refreshID)) {
+            await refreshInBackground()
+        }
+    }
+
+    @MainActor private func refreshInBackground() async {
+        schedule()
+        async let dashboard: Void = store.refresh()
+        try? await MainViewControllerKt.refreshSavedWeather(host: AppHost())
+        await dashboard
     }
 }
 

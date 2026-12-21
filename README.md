@@ -1,5 +1,5 @@
 # thoi-tiet-am-lich
-Widget Thời tiết và Âm lịch Android
+Thời tiết và Âm lịch cho Android và iPhone
 
 ## Bản phát triển đa nền tảng
 
@@ -20,7 +20,7 @@ APK nằm ở `app/build/outputs/apk/debug/app-debug.apk`. Dùng máy thử ho�
 ```
 
 - `app/` giữ màn hình và widget Android. Build debug dùng cùng mã ứng dụng, nên chỉ thử nâng cấp từ APK cùng khóa ký trên thiết bị thử có dữ liệu giả.
-- `shared/` chứa phép tính lịch Việt Nam, xử lý dự báo Open-Meteo, giao diện thời tiết, lịch tháng và các phần tử Compose dùng chung. Bộ kiểm thử dùng dữ liệu ngoại tuyến. Trên Linux có thể chạy `:shared:jvmTest`. Các target Apple được đăng ký trên macOS.
+- `shared/` chứa phép tính lịch Việt Nam, xử lý dự báo Open-Meteo, giá vàng, chấm công và ticket NDA, giao diện thời tiết, lịch tháng và các phần tử Compose dùng chung. Bộ kiểm thử dùng dữ liệu ngoại tuyến. Trên Linux có thể chạy `:shared:jvmTest`. Các target Apple được đăng ký trên macOS.
 - [Hướng dẫn iOS](iosApp/README.md) mô tả cách sinh dự án Xcode, chạy kiểm thử và cấu hình App Group.
 - Workflow `verify.yml` dành cho pull request và chạy thủ công. Không yêu cầu khóa phát hành. Workflow release Android cũ vẫn riêng biệt.
 

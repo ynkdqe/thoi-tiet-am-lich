@@ -24,6 +24,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(WEATHER_BUNDLE_ID)
         CODE_SIGN_ENTITLEMENTS: Weather.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_USER_SCRIPT_SANDBOXING: NO
         FRAMEWORK_SEARCH_PATHS: '$(inherited) "$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"'
         OTHER_LDFLAGS: $(inherited) -framework Shared
@@ -43,7 +44,11 @@ targets:
         CADisableMinimumFrameDurationOnPhone: true
         CFBundleURLTypes:
           - CFBundleURLSchemes: [weatherlunar]
-        UILaunchScreen: {}
+        UILaunchScreen:
+          UIImageName: Brand
+        UIBackgroundModes: [fetch]
+        BGTaskSchedulerPermittedIdentifiers:
+          - "$(PRODUCT_BUNDLE_IDENTIFIER).dashboard"
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
   WeatherLunarWidget:
@@ -66,7 +71,7 @@ targets:
   WeatherLunarTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [Tests, Shared, iosApp/LocationRequest.swift]
+    sources: [Tests, Shared, iosApp/LocationRequest.swift, iosApp/Connections.swift]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(WEATHER_BUNDLE_ID).Tests

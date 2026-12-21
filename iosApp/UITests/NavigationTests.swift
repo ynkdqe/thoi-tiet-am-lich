@@ -11,4 +11,19 @@ final class NavigationTests: XCTestCase {
         let today = elements.matching(NSPredicate(format: "label == %@", "Hôm nay")).firstMatch
         XCTAssertTrue(today.waitForExistence(timeout: 10))
     }
+
+    func testMarketsAndGGGSettings() {
+        let app = XCUIApplication()
+        app.launch()
+        let markets = app.tabBars.buttons["Tỉ giá & vàng"]
+        XCTAssertTrue(markets.waitForExistence(timeout: 20))
+        markets.tap()
+        XCTAssertTrue(app.segmentedControls.buttons["Giá vàng"].waitForExistence(timeout: 5))
+        app.segmentedControls.buttons["Giá vàng"].tap()
+        XCTAssertTrue(app.staticTexts["Vang.today"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["GGG"].tap()
+        XCTAssertTrue(app.textFields["ndaTenant"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.secureTextFields["ndaKey"].exists)
+        XCTAssertFalse(app.buttons["Lưu và đồng bộ"].isEnabled)
+    }
 }

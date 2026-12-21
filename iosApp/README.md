@@ -1,6 +1,6 @@
 # Thử ứng dụng iPhone
 
-Ứng dụng SwiftUI gọi Compose từ framework tĩnh Shared. WidgetKit chạy trong extension riêng chỉ đọc bản tóm tắt bằng App Group. Người dùng có thể xem lịch âm ngay khi mở, tra cứu thành phố bằng tên hoặc yêu cầu định vị một lần. Tải lại dùng tọa độ đã lưu. Không yêu cầu quyền GPS nền.
+Ứng dụng SwiftUI gọi Compose từ framework tĩnh Shared cho thời tiết và lịch âm. Tab Tỉ giá & vàng và tab GGG dùng SwiftUI. Android và iOS dùng chung phép tính lịch, xử lý giá vàng, chấm công và ticket. WidgetKit chạy trong extension riêng chỉ đọc bản tóm tắt bằng App Group. Người dùng có thể xem lịch âm ngay khi mở, tra cứu thành phố bằng tên hoặc yêu cầu định vị một lần. Tải lại dùng tọa độ đã lưu. Không yêu cầu quyền GPS nền.
 
 ## Chạy trên Mac
 
@@ -26,5 +26,17 @@ Chọn scheme WeatherLunar. Xcode gọi Gradle để tạo Shared trước bư�
 - Trên thiết bị, chọn một địa điểm rồi thêm widget cỡ vừa. Kiểm tra ngày dương, âm và tên địa điểm. Chạm widget khi ứng dụng đang ở lịch để xác nhận mở lại trang thời tiết.
 - Widget không gọi mạng. Thời tiết làm mới qua ứng dụng, gắn nhãn cũ sau 2 giờ. Timeline lưu 7 ngày, sau đó hướng dẫn mở lại ứng dụng. Nếu App Group chưa được cấp quyền, widget không nhận được dữ liệu.
 - Khi mất mạng, kiểm tra mở lại với địa điểm đã lưu. Chuyển sang địa điểm khác khi đang tải và thử từ chối GPS. Không được lẫn kết quả địa điểm cũ với tên mới. Kiểm tra thêm hai chế độ giao diện, chuyển tháng và ngày qua nửa đêm.
+
+## Tỉ giá, giá vàng và GGG
+
+- Tab **Tỉ giá & vàng** hiển thị giá mua tiền mặt, mua chuyển khoản và giá bán của Vietcombank. Đổi chiều để quy đổi từ VND theo giá bán. Giá vàng trong nước tính bằng đồng/lượng và giá thế giới bằng USD/oz. Kéo xuống để tải lại. Khoảng cách giữa các lần gọi Vietcombank là 5 phút, Vang.today là 30 giây.
+- Trong tab **GGG**, chọn Production hoặc Dev rồi nhập tên hoặc UUID tenant, username NDA và khóa API. Giữ nguyên dấu cách giữa các từ trong tên tenant. Thay đổi hồ sơ yêu cầu nhập lại khóa. Thử bằng tài khoản kiểm thử được cấp quyền. Mỗi khóa có thể đọc toàn bộ danh sách được cấp quyền trên máy chủ.
+- Keychain lưu cấu hình của ứng dụng. Bản tóm tắt `ggg-summary.json` phiên bản 1 trong App Group chỉ chứa các trường hiển thị, trạng thái nguồn và ngày dự trữ. Widget có thể hiển thị thông tin cá nhân trên màn hình chính. Nút **Xóa cấu hình** xóa khóa và bản tóm tắt công việc. Khi đổi hồ sơ hoặc nhận 401/403, cả hai thẻ công việc phải bỏ dữ liệu cũ.
+- Widget **GGG** cỡ vừa giữ phần thời tiết và lịch ở trên. Vuốt bản xem trước trong app để chọn thẻ. Trên iOS 17 trở lên có thể chạm vào thẻ dưới để chuyển trực tiếp. Trên iOS 16 chạm để mở app. Timeline đề nghị đổi thẻ mỗi 30 phút. Chạm nửa trên để mở trang chủ. Widget **Giá vàng** hỗ trợ cỡ vừa và lớn, chạm để vào bảng giá vàng.
+- Ứng dụng đề nghị hệ thống cho làm mới nền sau 30 phút. iOS quyết định lịch thực tế. Cần kiểm tra trên thiết bị đã bật Làm mới ứng dụng trong nền, với App Group và ký hợp lệ. Dữ liệu công việc và thời tiết đánh dấu cũ sau hai giờ, bảng giá sau một giờ. Ngày công đổi theo giờ Việt Nam, lịch ở đầu widget đổi theo múi giờ thiết bị.
+
+## Kiểm tra giao diện trên iPhone
+
+Thử chế độ sáng và tối, phông chữ lớn, tên nghỉ lễ dài và ticket không có mã. Kiểm tra tab GGG sau khi đổi môi trường giữa lúc đang đồng bộ. So sánh widget qua nửa đêm tại Việt Nam và khi thiết bị ở múi giờ khác. Kiểm tra không có dữ liệu giờ công, nghỉ phép theo giờ, đi muộn, thiếu lượt và tổng ticket bằng 0. Tắt mạng, mở lại và kiểm tra dấu “cũ”. Không đưa dữ liệu cá nhân vào ảnh hoặc nhật ký kiểm thử.
 
 Bản Simulator không cài được trên iPhone thật. Việc ký IPA và phát hành TestFlight là bước riêng.
