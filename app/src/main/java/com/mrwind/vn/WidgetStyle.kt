@@ -8,6 +8,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import com.mrwind.vn.dailywidget.DailyRenderer
+import com.mrwind.vn.dailywidget.DailyWidget
 
 /**
  * DANH MỤC KIỂU WIDGET — nơi DUY NHẤT cần sửa khi thêm kiểu mới.
@@ -62,7 +64,10 @@ enum class WidgetStyle(
     CLOCK_2X1("Đồng hồ 2x1", "Đồng hồ 2x1: chỉ có giờ trên nền kính", Clock2x1Widget::class.java, 76),
     CLOCK_2X2("Clock 2x2", "Clock 2x2: kính, giờ bold, ngày dương, chip âm lịch kính (chữ màu chủ đề), thời tiết hiện tại", Clock2x2Widget::class.java, 164),
     LOCATION_2X1("Địa điểm 2x1", "Địa điểm 2x1: dòng \"Bạn đang ở\" và địa điểm màu chủ đề bên dưới", Location2x1Widget::class.java, 76),
-    DATE_2X1("Ngày tháng 2x1", "Ngày tháng 2x1: ngày dương ở trên, ngày âm màu chủ đề ở dưới", Date2x1Widget::class.java, 76);
+    DATE_2X1("Ngày tháng 2x1", "Ngày tháng 2x1: ngày dương ở trên, ngày âm màu chủ đề ở dưới", Date2x1Widget::class.java, 76),
+    GOLD_DAY("Ngày vàng", "Thời tiết, âm lịch và giá vàng 4x3. Vuốt dọc bảng giá để xem thêm, chạm ↻ để cập nhật vàng.", GoldDayWidget::class.java, 250),
+    GOLD_DAY_4X2("Ngày vàng 4x2", "Thời tiết, âm lịch và giá vàng gọn trong hai hàng. Vuốt dọc để xem thêm giá.", GoldDayCompactWidget::class.java, 158),
+    DAILY("Nhịp ngày 4x2", "Thời tiết, lịch âm, tỉ giá, vàng SJC và vàng thế giới. Chấm công và ticket dùng dữ liệu mẫu. Chạm thẻ để chuyển trang.", DailyWidget::class.java, 158);
 
     /** Bộ vẽ của từng kiểu. */
     val renderer: StyleRenderer
@@ -107,6 +112,9 @@ enum class WidgetStyle(
             CLOCK_2X2 -> Clock2x2Renderer
             LOCATION_2X1 -> Location2x1Renderer
             DATE_2X1 -> Date2x1Renderer
+            GOLD_DAY -> GoldDayRenderer
+            GOLD_DAY_4X2 -> GoldDayCompactRenderer
+            DAILY -> DailyRenderer
         }
 }
 
@@ -162,6 +170,14 @@ object WidgetStyles {
             val renderer = style.renderer
             val ids = manager.getAppWidgetIds(ComponentName(context, style.providerClass))
             if (ids.isEmpty()) continue
+            if (style == WidgetStyle.DAILY) {
+                DailyWidget.render(context, manager, ids)
+                continue
+            }
+            if (renderer is GoldBoardRenderer) {
+                renderer.render(context, manager, ids)
+                continue
+            }
             // Việt Nam 4: mỗi widget một cỡ (4x4 / 4x3 / 4x2) nên vẽ riêng từng cái
             if (style == WidgetStyle.VIETNAM4) {
                 for (id in ids) manager.updateAppWidget(id, Vietnam4Renderer.buildResponsive(context, manager, id))

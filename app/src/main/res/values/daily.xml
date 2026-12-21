@@ -1,0 +1,67 @@
+<resources>
+    <string name="daily_name">Nhịp ngày 4x2</string>
+    <string name="daily_rates">VCB · Giá bán</string>
+    <string name="daily_gold">Giá vàng</string>
+    <string name="daily_sjc">SJC · triệu đ/lượng</string>
+    <string name="daily_world">Thế giới · USD/oz</string>
+    <style name="DailyGoldLabel" parent="DailyText">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1.8</item>
+        <item name="android:textSize">11sp</item>
+    </style>
+    <style name="DailyGoldPrice" parent="DailyText">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">end</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:textColor">@color/daily_ink</item>
+    </style>
+    <string name="daily_attendance">Bảng chấm công</string>
+    <string name="daily_tickets">Ticket công việc</string>
+    <string name="daily_hours">Vào: %1$s  |  Ra: %2$s</string>
+    <string name="daily_values">USD: %1$s đ   |  EUR: %2$s đ</string>
+    <string name="daily_open">%1$d ticket đang xử lý</string>
+    <string name="daily_lunar">Âm lịch: %1$s/%2$s</string>
+    <string name="daily_refresh">Đồng bộ lại dữ liệu</string>
+    <string name="daily_unavailable">Chưa có dữ liệu</string>
+    <string name="daily_cached">%1$s · cũ</string>
+    <string name="daily_unknown_temp">—°C</string>
+    <string name="daily_sample_date">21/12</string>
+    <string name="daily_sample_lunar">Âm lịch: 13/11</string>
+    <style name="DailyText">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/daily_muted</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+    <style name="DailyTitle" parent="DailyText">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/daily_ink</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="DailyNumber" parent="DailyTitle">
+        <item name="android:textSize">25sp</item>
+    </style>
+    <style name="DailyHalf">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:gravity">center</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:baselineAligned">false</item>
+    </style>
+    <style name="DailyPill" parent="DailyText">
+        <item name="android:maxWidth">110dp</item>
+        <item name="android:paddingStart">5dp</item>
+        <item name="android:paddingEnd">5dp</item>
+        <item name="android:paddingTop">4dp</item>
+        <item name="android:paddingBottom">4dp</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+</resources>

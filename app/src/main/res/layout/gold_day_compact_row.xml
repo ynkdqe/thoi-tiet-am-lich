@@ -1,0 +1,6 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/GoldDayLine" android:minHeight="21dp">
+    <TextView android:id="@+id/gold_name" style="@style/GoldDayLabel" />
+    <TextView android:id="@+id/gold_buy" style="@style/GoldDayCell" />
+    <TextView android:id="@+id/gold_sell" style="@style/GoldDayCell" android:textColor="#FFDA8F" />
+</LinearLayout>

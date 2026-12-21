@@ -3561,7 +3561,8 @@ private val COMPACT_UTIL_GROUP = listOf(MainTab.CALENDAR, MainTab.REMINDERS, Mai
 private val TOOL_SUBPAGE_SECTIONS = setOf(
     ExpandableSection.LUNAR_LOOKUP, ExpandableSection.AGE_CALC, ExpandableSection.TUVI_CANCHI,
     ExpandableSection.TAROT, ExpandableSection.NATAL_CHART, ExpandableSection.BAT_TU,
-    ExpandableSection.CUNG_PHI, ExpandableSection.NUMEROLOGY, ExpandableSection.MBTI
+    ExpandableSection.CUNG_PHI, ExpandableSection.NUMEROLOGY, ExpandableSection.MBTI,
+    ExpandableSection.FINANCE
 )
 
 /** Giao diện gọn: các thẻ ở tab Nhắc nhở mở thành trang phụ. */
@@ -3615,7 +3616,8 @@ private val MAIN_TAB_ITEM_KEYS: Map<MainTab, List<String>> = mapOf(
         "bat_tu_section",
         "cung_phi_section",
         "numerology_section",
-        "mbti_section"
+        "mbti_section",
+        "finance_section"
     ),
     MainTab.REMINDERS to listOf("todo_section", "ledger_section", "meds_section", "birthday_and_holiday_row_section", "weather_alert_section"),
     MainTab.JOURNAL to listOf("diary_tab"),
@@ -3730,6 +3732,10 @@ private val FEATURE_SEARCH_TARGETS: List<FeatureSearchTarget> = listOf(
     FeatureSearchTarget(
         "Thần số học", MainTab.CALENDAR, ExpandableSection.NUMEROLOGY, "numerology_section",
         listOf("thần số", "số học", "đường đời", "sứ mệnh", "linh hồn", "nhân cách", "pythagoras", "năm cá nhân", "biểu đồ ngày sinh")
+    ),
+    FeatureSearchTarget(
+        "Tỷ giá & Giá vàng", MainTab.CALENDAR, ExpandableSection.FINANCE, "finance_section",
+        listOf("tỉ giá", "ngoại tệ", "quy đổi", "đổi tiền", "USD", "VND", "SJC", "vàng nhẫn", "Vietcombank")
     ),
     FeatureSearchTarget(
         "Kiểm tra MBTI", MainTab.CALENDAR, ExpandableSection.MBTI, "mbti_section",
@@ -4759,6 +4765,7 @@ private enum class ExpandableSection {
     CUNG_PHI,
     NUMEROLOGY,
     MBTI,
+    FINANCE,
     AGE_CALC,
     BIRTHDAY,
     HOLIDAY,
@@ -6852,12 +6859,13 @@ fun InternetGate(content: @Composable () -> Unit) {
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Ứng dụng cần có kết nối internet để hoạt động.",
+                    "Cần kết nối Internet để cập nhật dữ liệu và mở ứng dụng.",
                     color = gatePalette.popupTextSecondary,
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(22.dp))
+                OfflineFinanceButton(gatePalette, gateAccent)
                 GlassPopupButton(
                     text = if (rechecking) "Đang kiểm tra..." else "OK",
                     enabled = !rechecking,
@@ -13891,7 +13899,8 @@ fun ThoiTietAmLichApp() {
                                     BentoTile(ExpandableSection.BAT_TU, "Bát tự", null, "\u262F\uFE0F"),
                                     BentoTile(ExpandableSection.CUNG_PHI, "Cung phi", null, "\uD83E\uDDED"),
                                     BentoTile(ExpandableSection.NUMEROLOGY, "Thần số học", null, "\uD83D\uDD22"),
-                                    BentoTile(ExpandableSection.MBTI, "Kiểm tra MBTI", null, "\uD83E\uDDE9")
+                                    BentoTile(ExpandableSection.MBTI, "Kiểm tra MBTI", null, "\uD83E\uDDE9"),
+                                    BentoTile(ExpandableSection.FINANCE, "Tỷ giá & Giá vàng", null, "💱")
                                 ) else listOf(
                                     BentoTile(ExpandableSection.TODO, "Việc cần làm", "${todoTasks.size}", "\u2705"),
                                     BentoTile(
@@ -16187,6 +16196,16 @@ fun ThoiTietAmLichApp() {
                         }
                         }
 
+                        if (contentTab == MainTab.CALENDAR && showSub(ExpandableSection.FINANCE)) {
+                            item(key = "finance_section") {
+                                FinanceSection(
+                                    expanded = expandedSection == ExpandableSection.FINANCE,
+                                    onToggle = { toggleSection(ExpandableSection.FINANCE) },
+                                    accentColor = accentCompose,
+                                    palette = palette
+                                )
+                            }
+                        }
                         if (contentTab == MainTab.REMINDERS && showSub(ExpandableSection.HOLIDAY)) {
                         item(key = "birthday_and_holiday_row_section") {
                             val activeHolidayCount = (if (holidayReminderEnabled) enabledHolidayIds.size else 0) +
@@ -23504,7 +23523,7 @@ private fun DockedSegmentLabels(
 
 /** Hàng nút chuyển trang nhỏ (phân đoạn): dùng cho Hôm nay/Widget và Tính năng/Nhắc nhở/Nhật kí. */
 @Composable
-private fun CompactSegmentRow(
+internal fun CompactSegmentRow(
     labels: List<String>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,

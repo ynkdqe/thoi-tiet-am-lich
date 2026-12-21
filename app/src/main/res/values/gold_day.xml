@@ -1,0 +1,40 @@
+<resources>
+    <string name="gold_day_compact">Ngày vàng 4x2</string>
+    <string name="gold_day_temp">☀  —°</string>
+    <string name="gold_day_weather">Thời tiết</string>
+    <string name="gold_day_today">Hôm nay</string>
+    <string name="gold_day_lunar">Âm lịch</string>
+    <string name="gold_day_title">Giá vàng</string>
+    <string name="gold_day_buy">Mua vào</string>
+    <string name="gold_day_sell">Bán ra</string>
+    <string name="gold_day_empty">Vàng miếng và nhẫn SJC</string>
+    <string name="gold_day_unit">Triệu đ/lượng</string>
+    <string name="gold_day_source">Vang.today</string>
+    <string name="gold_day_refresh">↻</string>
+    <style name="GoldDayText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textColor">#FFF9ED</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+    <style name="GoldDayCell" parent="GoldDayText">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">end</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+    </style>
+    <style name="GoldDayLabel" parent="GoldDayCell">
+        <item name="android:layout_weight">1.5</item>
+        <item name="android:gravity">start</item>
+    </style>
+    <style name="GoldDayLine">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+    </style>
+</resources>

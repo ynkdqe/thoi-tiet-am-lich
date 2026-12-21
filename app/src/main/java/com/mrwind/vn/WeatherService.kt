@@ -25,6 +25,8 @@ import com.mrwind.shared.weather.describeWeatherCode as sharedWeatherDescription
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
@@ -52,6 +54,7 @@ data class DailyForecastItem(
 
 object WeatherService {
     private val selection = WeatherSelection()
+    private val syncLock = Mutex()
 
     fun selectPlace(context: Context, place: WeatherCache) = selection.change {
         AppPrefs.saveWeather(context, place)
@@ -126,7 +129,19 @@ object WeatherService {
 
     suspend fun syncWeather(
         context: Context,
-        refreshLocation: Boolean = false
+        refreshLocation: Boolean = false,
+        reuseMillis: Long = 0
+    ): WeatherCache = syncLock.withLock {
+        val cache = AppPrefs.getWeather(context)
+        if (!refreshLocation && System.currentTimeMillis() - cache.lastUpdated in 0L until reuseMillis) {
+            return@withLock cache
+        }
+        fetchWeather(context, refreshLocation)
+    }
+
+    private suspend fun fetchWeather(
+        context: Context,
+        refreshLocation: Boolean
     ): WeatherCache = withContext(Dispatchers.IO) {
         val request = selection.current()
         val currentCache = AppPrefs.getWeather(context)
@@ -688,7 +703,7 @@ class WeatherSyncWorker(
     workerParams: WorkerParameters
 ) : CoroutineWorker(appContext, workerParams) {
     override suspend fun doWork(): Result {
-        WeatherService.syncWeather(applicationContext, refreshLocation = false)
+        WeatherService.syncWeather(applicationContext, reuseMillis = 15 * 60_000L)
         BirthdayHelper.runDailyBackgroundReminders(applicationContext)
         // Dữ liệu vừa được làm mới -> gửi cảnh báo thời tiết buổi sáng (nếu đang bật)
         WeatherAlertHelper.notifyAlertsOncePerDay(applicationContext)

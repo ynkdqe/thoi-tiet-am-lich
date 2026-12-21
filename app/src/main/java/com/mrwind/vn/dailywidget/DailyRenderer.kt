@@ -1,0 +1,115 @@
+package com.mrwind.vn.dailywidget
+
+import android.content.Context
+import android.view.View
+import android.widget.RemoteViews
+import com.mrwind.vn.AppTz
+import com.mrwind.vn.LunarCalendar
+import com.mrwind.vn.R
+import com.mrwind.vn.StyleRenderer
+import com.mrwind.vn.WidgetSnapshot
+import com.mrwind.vn.AppPrefs
+import com.mrwind.vn.Market
+import com.mrwind.vn.dailywidget.data.forDailyWidget
+import com.mrwind.vn.dailywidget.data.sellingRates
+import com.mrwind.vn.dailywidget.data.sjcGold
+import com.mrwind.vn.dailywidget.data.worldGold
+import com.mrwind.vn.trueCalendar
+import java.text.NumberFormat
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Calendar
+import java.util.Locale
+
+internal fun dailyDate(): LocalDate {
+    val now = trueCalendar(AppTz.local())
+    return LocalDate.of(now.get(Calendar.YEAR), now.get(Calendar.MONTH) + 1, now.get(Calendar.DAY_OF_MONTH))
+}
+
+internal fun lunarLabel(context: Context, date: LocalDate): String {
+    val lunar = LunarCalendar.convertSolarToLunar(date.dayOfMonth, date.monthValue, date.year)
+    val month = lunar.month.toString() + if (lunar.isLeap) " nhuận" else ""
+    return context.getString(R.string.daily_lunar, lunar.day.toString(), month)
+}
+
+object DailyRenderer : StyleRenderer {
+    override val layoutRes = R.layout.widget_daily
+
+    override fun build(context: Context): RemoteViews {
+        val views = RemoteViews(context.packageName, layoutRes)
+        display(context, views)
+        return views
+    }
+
+    override fun bind(context: Context, views: RemoteViews, d: WidgetSnapshot) {
+        display(context, views)
+    }
+
+    private fun display(context: Context, views: RemoteViews) = with(views) {
+        val today = dailyDate()
+        val data = DailyCache(context).read()
+        val unknown = context.getString(R.string.daily_unavailable)
+        fun label(text: String, stale: Boolean): String =
+            if (stale) context.getString(R.string.daily_cached, text) else text
+        val cache = AppPrefs.getWeather(context)
+        val weather = cache.forDailyWidget()
+        val staleWeather = System.currentTimeMillis() - cache.lastUpdated >= 2 * 60 * 60_000L
+        setTextViewText(R.id.daily_date, today.format(DateTimeFormatter.ofPattern("dd/MM", Locale.US)))
+        setTextViewText(R.id.daily_lunar, lunarLabel(context, today))
+        setTextViewText(R.id.daily_temp, weather?.let { "${it.temperatureC}°C" } ?: "—°C")
+        setTextViewText(R.id.daily_city, label(weather?.city ?: unknown, weather != null && staleWeather))
+        val partlyCloudy = weather?.weatherCode == 1 || weather?.weatherCode == 2
+        setViewVisibility(R.id.daily_weather_icon, if (partlyCloudy) View.VISIBLE else View.GONE)
+        setViewVisibility(R.id.daily_weather_outline, if (partlyCloudy) View.GONE else View.VISIBLE)
+        setImageViewResource(R.id.daily_weather_outline, when (weather?.weatherCode) {
+            0 -> R.drawable.ic_w_sun
+            3, 45, 48, null -> R.drawable.ic_w_cloud
+            else -> R.drawable.ic_w_rain
+        })
+        setInt(R.id.daily_weather_outline, "setColorFilter", when (weather?.weatherCode) {
+            0 -> 0xFFF6B32E.toInt()
+            else -> context.getColor(R.color.daily_blue_accent)
+        })
+
+        val money = NumberFormat.getNumberInstance(Locale.forLanguageTag("vi-VN")).apply {
+            maximumFractionDigits = 2
+        }
+        fun price(value: Double?) = value?.let { money.format(it) } ?: "—"
+        val rates = sellingRates(Market.RATES.read(context))
+        setTextViewText(R.id.daily_rates, rates?.let {
+            context.getString(R.string.daily_values, price(it.usd), price(it.eur))
+        } ?: unknown)
+        val board = Market.GOLD.read(context)
+        val sjc = sjcGold(board)
+        val world = worldGold(board)
+        setTextViewText(R.id.daily_sjc_buy, sjc?.buy ?: "—")
+        setTextViewText(R.id.daily_sjc_sell, sjc?.sell ?: "—")
+        setTextViewText(R.id.daily_world_buy, world?.buy ?: "—")
+        setTextViewText(R.id.daily_world_sell, world?.sell ?: "—")
+        setTextViewText(R.id.daily_gold_title, label(context.getString(R.string.daily_gold),
+            board != null && Market.GOLD.isStale(context)))
+        val attendance = data.attendance?.takeIf { data.attendanceDay == today.toString() }
+        setTextViewText(R.id.daily_attendance, attendance?.let {
+            context.getString(R.string.daily_hours, it.checkIn ?: "--:--", it.checkOut ?: "--:--")
+        } ?: unknown)
+        val late = attendance?.late == true
+        setTextViewText(if (late) R.id.daily_late_badge else R.id.daily_attendance_badge, attendance?.status)
+        setViewVisibility(R.id.daily_late_badge, if (late) View.VISIBLE else View.GONE)
+        setViewVisibility(R.id.daily_attendance_badge, if (attendance != null && !late) View.VISIBLE else View.GONE)
+
+        val tickets = data.tickets
+        setTextViewText(R.id.daily_tickets, tickets?.let { context.getString(R.string.daily_open, it.openCount) } ?: unknown)
+        val badge = tickets?.takeIf { it.openCount > 0 }?.let {
+            listOfNotNull(it.ticketId, it.title).joinToString(" ").trim()
+        }
+        setTextViewText(R.id.daily_tickets_badge, badge)
+        setViewVisibility(R.id.daily_tickets_badge, if (badge.isNullOrBlank()) View.GONE else View.VISIBLE)
+        setTextViewText(R.id.daily_rates_title, label(context.getString(R.string.daily_rates), rates != null && Market.RATES.isStale(context)))
+        setTextViewText(R.id.daily_attendance_title, label(context.getString(R.string.daily_attendance), attendance != null && "attendance" in data.stale))
+        setTextViewText(R.id.daily_tickets_title, label(context.getString(R.string.daily_tickets), tickets != null && "tickets" in data.stale))
+        setContentDescription(R.id.daily_header, listOfNotNull(
+            weather?.city, weather?.let { "${it.temperatureC}°C" }, today.toString(),
+            lunarLabel(context, today), context.getString(R.string.daily_refresh)
+        ).joinToString(", "))
+    }
+}

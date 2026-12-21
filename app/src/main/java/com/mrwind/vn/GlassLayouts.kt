@@ -19,6 +19,8 @@ object GlassLayouts {
     // Mỗi mảng: [g0, g1, g3, g4]
     private val TABLE: Map<Int, IntArray> by lazy {
         mapOf(
+            R.layout.widget_gold_day_compact to intArrayOf(R.layout.widget_gold_day_compact_g0, R.layout.widget_gold_day_compact_g1, R.layout.widget_gold_day_compact_g3, R.layout.widget_gold_day_compact_g4),
+            R.layout.widget_gold_day to intArrayOf(R.layout.widget_gold_day_g0, R.layout.widget_gold_day_g1, R.layout.widget_gold_day_g3, R.layout.widget_gold_day_g4),
             R.layout.widget_arch to intArrayOf(R.layout.widget_arch_g0, R.layout.widget_arch_g1, R.layout.widget_arch_g3, R.layout.widget_arch_g4),
             R.layout.widget_cal4x1 to intArrayOf(R.layout.widget_cal4x1_g0, R.layout.widget_cal4x1_g1, R.layout.widget_cal4x1_g3, R.layout.widget_cal4x1_g4),
             R.layout.widget_cal4x1_tt to intArrayOf(R.layout.widget_cal4x1_tt_g0, R.layout.widget_cal4x1_tt_g1, R.layout.widget_cal4x1_tt_g3, R.layout.widget_cal4x1_tt_g4),

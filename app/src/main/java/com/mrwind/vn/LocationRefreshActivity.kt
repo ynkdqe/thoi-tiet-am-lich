@@ -8,6 +8,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import com.mrwind.vn.dailywidget.DailyWorker
+import com.mrwind.vn.dailywidget.REFRESH
 import kotlinx.coroutines.launch
 
 /**
@@ -23,6 +25,9 @@ class LocationRefreshActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (intent.action == REFRESH && savedInstanceState == null) {
+            DailyWorker.refresh(applicationContext, manual = true)
+        }
         val needsPermission = AppPrefs.isAutoLocation(this) && !hasLocationPermission()
         if (needsPermission) {
             permissionLauncher.launch(

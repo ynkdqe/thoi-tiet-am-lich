@@ -266,7 +266,7 @@ internal fun WidgetStyle.backgroundOptionLabel(): String? = when (this) {
     WidgetStyle.PINE -> "Nền"
     WidgetStyle.SNOWMAN -> "Nền"
     WidgetStyle.QR_CODE -> "Nền"
-    WidgetStyle.MR_WIND -> "Nền"
+    WidgetStyle.MR_WIND, WidgetStyle.GOLD_DAY, WidgetStyle.GOLD_DAY_4X2 -> "Nền"
     WidgetStyle.HPBD -> "Nền"
     WidgetStyle.CAL_4X1 -> "Nền"
     WidgetStyle.CAL_4X1_TT -> "Nền"
@@ -689,6 +689,8 @@ private fun describeError(t: Throwable): String {
  * `when` không có nhánh else: thêm kiểu mới vào enum mà quên khai báo ở đây thì build báo lỗi ngay.
  */
 internal fun WidgetStyle.sizeLabel(): String = when (this) {
+    WidgetStyle.GOLD_DAY -> "4x3"
+    WidgetStyle.GOLD_DAY_4X2, WidgetStyle.DAILY -> "4x2"
     WidgetStyle.CLOCK_2X1, WidgetStyle.LOCATION_2X1, WidgetStyle.DATE_2X1 -> "2x1"
     WidgetStyle.EVENT2, WidgetStyle.CLOCK_2X2 -> "2x2"
     WidgetStyle.VIETNAM4 -> "4x4"
@@ -706,7 +708,7 @@ internal fun WidgetStyle.category(): String = when (this) {
     WidgetStyle.LUNAR_HERO, WidgetStyle.LUNAR_BG, WidgetStyle.CALENDAR2, WidgetStyle.MONTH_CAL, WidgetStyle.MONTH_CAL2, WidgetStyle.CAL_4X1, WidgetStyle.DATE_2X1 -> "Lịch"
     WidgetStyle.WEATHER, WidgetStyle.CAL_4X1_TT, WidgetStyle.LOCATION_2X1 -> "Thời tiết"
     WidgetStyle.WINDOW, WidgetStyle.ARCH, WidgetStyle.PAINTING, WidgetStyle.NEON -> "Phong cảnh"
-    WidgetStyle.AURORA, WidgetStyle.BENTO, WidgetStyle.MR_WIND -> "Tổng hợp"
+    WidgetStyle.AURORA, WidgetStyle.BENTO, WidgetStyle.MR_WIND, WidgetStyle.GOLD_DAY, WidgetStyle.GOLD_DAY_4X2, WidgetStyle.DAILY -> "Tổng hợp"
     WidgetStyle.EVENT, WidgetStyle.EVENT2, WidgetStyle.HPBD -> "Sự kiện"
     WidgetStyle.XMAS, WidgetStyle.XMAS2, WidgetStyle.PINE, WidgetStyle.SNOWMAN -> "Giáng sinh"
     WidgetStyle.QUOTE_4X1, WidgetStyle.QR_CODE -> "Khác"

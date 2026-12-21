@@ -1,0 +1,18 @@
+<resources>
+    <color name="daily_surface">#FFFEFF</color>
+    <color name="daily_ink">#191C20</color>
+    <color name="daily_muted">#424954</color>
+    <color name="daily_line">#DDE1E6</color>
+    <color name="daily_blue">#E1F0FF</color>
+    <color name="daily_green">#E5F5E8</color>
+    <color name="daily_purple">#F2E9FC</color>
+    <color name="daily_blue_accent">#2866A3</color>
+    <color name="daily_green_accent">#226639</color>
+    <color name="daily_purple_accent">#693894</color>
+    <color name="daily_green_badge">#C8EBD0</color>
+    <color name="daily_purple_badge">#E6D4F7</color>
+    <color name="daily_late">#FFE0D0</color>
+    <color name="daily_late_text">#9B3400</color>
+    <color name="daily_amber">#FFF0CE</color>
+    <color name="daily_amber_accent">#9B6100</color>
+</resources>

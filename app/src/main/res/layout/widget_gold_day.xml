@@ -1,0 +1,50 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/bg_w_glass_soft"
+    android:padding="6dp">
+
+    <LinearLayout style="@style/GoldDayLine" android:paddingStart="10dp" android:paddingEnd="10dp"
+        android:baselineAligned="false" android:id="@+id/gold_sky" android:background="@drawable/bg_gold_sky"
+        android:minHeight="58dp" android:layout_weight="0.09" android:layout_marginBottom="5dp">
+        <LinearLayout android:id="@+id/w_weather_block" android:orientation="vertical"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content">
+            <TextView android:id="@+id/w_temp" style="@style/GoldDayText"
+                android:text="@string/gold_day_temp" android:textSize="26sp" android:textStyle="bold" />
+            <TextView android:id="@+id/w_loc" style="@style/GoldDayText"
+                android:text="@string/gold_day_weather" android:layout_marginTop="2dp" />
+        </LinearLayout>
+        <LinearLayout android:orientation="vertical" android:layout_width="0dp"
+            android:layout_weight="1.2" android:layout_height="wrap_content" android:gravity="end">
+            <TextView android:id="@+id/w_solar" style="@style/GoldDayText"
+                android:gravity="end" android:textSize="15sp" android:text="@string/gold_day_today" />
+            <TextView android:id="@+id/w_lunar_line" style="@style/GoldDayText" android:gravity="end"
+                android:layout_marginTop="5dp" android:text="@string/gold_day_lunar" android:textColor="#FFDA8F" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="0.91" android:orientation="vertical"
+        android:background="@drawable/bg_gold_panel" android:paddingStart="12dp"
+        android:paddingEnd="12dp" android:paddingBottom="2dp">
+        <LinearLayout style="@style/GoldDayLine" android:layout_height="28dp"
+            android:paddingStart="0dp" android:paddingEnd="6dp">
+            <TextView style="@style/GoldDayLabel" android:text="@string/gold_day_title" android:textSize="14sp"
+                android:textStyle="bold" android:textColor="#FFDA8F" />
+            <TextView style="@style/GoldDayCell" android:text="@string/gold_day_buy" android:textColor="#BFCFD9" android:textSize="11sp" />
+            <TextView style="@style/GoldDayCell" android:text="@string/gold_day_sell" android:textColor="#BFCFD9" android:textSize="11sp" />
+        </LinearLayout>
+        <TextView android:layout_width="match_parent" android:layout_height="1dp" android:background="#35FFFFFF" />
+        <include layout="@layout/gold_day_list" />
+        <LinearLayout android:id="@+id/gold_refresh" style="@style/GoldDayLine" android:layout_height="27dp">
+            <TextView style="@style/GoldDayText" android:text="@string/gold_day_unit"
+                android:textSize="11sp" android:textColor="#D5E1E7" android:layout_width="wrap_content" />
+            <TextView android:id="@+id/gold_stamp" style="@style/GoldDayCell"
+                android:textSize="11sp" android:textColor="#D5E1E7" android:text="@string/gold_day_source" />
+            <TextView style="@style/GoldDayText" android:layout_width="wrap_content"
+                android:paddingStart="5dp" android:paddingEnd="0dp" android:text="@string/gold_day_refresh" android:textSize="18sp" android:textColor="#FFDA8F" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

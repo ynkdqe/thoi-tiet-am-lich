@@ -210,6 +210,28 @@
                 android:resource="@xml/widget_htc_flip_info" />
         </receiver>
 
+        <receiver android:name=".dailywidget.DailyWidget" android:label="@string/daily_name"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/appwidget_info" />
+        </receiver>
+        <receiver android:name=".GoldDayCompactWidget" android:label="@string/gold_day_compact" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_gold_day_compact_info" />
+        </receiver>
+        <receiver android:name=".GoldDayWidget" android:label="Ngày vàng" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_gold_day_info" />
+        </receiver>
+        <service android:name=".GoldRowsService" android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
         <!-- Widget kiểu "Mr.Wind" -->
         <receiver
             android:name=".MrWindWidget"
