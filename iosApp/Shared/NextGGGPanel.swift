@@ -9,8 +9,25 @@ struct NextGGGPanel: AppIntent {
 
     func perform() async throws -> some IntentResult {
         let now = Date()
-        BoardStorage.select(BoardStorage.rotation.page(at: now).next, at: now)
+        let options = BoardStorage.settings
+        let pages = options.pages(Dashboard.load(BoardStorage.file))
+        let next = BoardStorage.rotation.page(at: now, pages: pages, interval: options.interval, advance: 1)
+        BoardStorage.select(next, at: now)
         WidgetCenter.shared.reloadTimelines(ofKind: "GGG")
+        return .result()
+    }
+}
+
+@available(iOS 17.0, *)
+struct NextSmallPage: AppIntent {
+    static var title: LocalizedStringResource = "Chuyển trang GGG 2"
+    static var isDiscoverable: Bool = false
+
+    func perform() async throws -> some IntentResult {
+        let now = Date()
+        let page = BoardStorage.smallRotation.current(at: now, interval: BoardStorage.settings.interval, advance: 1)
+        BoardStorage.smallRotation = SmallRotation(page: page, start: now)
+        WidgetCenter.shared.reloadTimelines(ofKind: "GGG2")
         return .result()
     }
 }

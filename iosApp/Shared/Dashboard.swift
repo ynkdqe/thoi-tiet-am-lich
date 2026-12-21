@@ -65,13 +65,19 @@ struct Punches: Codable {
     }
 }
 
+struct TicketItem: Codable, Hashable {
+    let ticketId: String
+    let title: String?
+}
+
 struct PendingTasks: Codable {
     let openCount: Int64
     let ticketId: String?
     let title: String?
-    var badge: String {
-        guard openCount > 0 else { return "" }
-        return [ticketId, title].compactMap { $0 }.joined(separator: " ")
+    var more: [TicketItem]? = nil
+    var rows: [TicketItem] {
+        guard openCount > 0, let ticketId else { return [] }
+        return [TicketItem(ticketId: ticketId, title: title)] + (more ?? [])
     }
 }
 
@@ -80,7 +86,6 @@ enum Panel: Int, CaseIterable, Codable {
     var title: String { ["Tỉ giá", "Giá vàng", "Bảng chấm công", "Ticket công việc"][rawValue] }
     var icon: String { ["arrow.left.arrow.right.circle", "chart.bar.fill", "clock", "checklist"][rawValue] }
     var personal: Bool { self == .attendance || self == .tickets }
-    var next: Panel { Panel(rawValue: (rawValue + 1) % Self.allCases.count) ?? .rates }
 }
 
 struct CardLine {
@@ -129,7 +134,7 @@ struct Dashboard: Codable {
         }
     }
 
-    func line(_ panel: Panel, at now: Date) -> CardLine {
+    func line(_ panel: Panel, at now: Date, ticket: Int = 0) -> CardLine {
         var line = CardLine(title: panel.title, text: "Chưa có dữ liệu")
         if panel.personal && !configured {
             line.text = "Cấu hình GGG trong ứng dụng"
@@ -165,8 +170,14 @@ struct Dashboard: Codable {
             line.alert = attendance.late
         case .tickets:
             guard let tickets else { return line }
-            line.text = "\(tickets.openCount) ticket đang xử lý"
-            line.badge = tickets.badge
+            if tickets.openCount == 0 {
+                line.text = "Không có ticket cần xử lý"
+            } else {
+                line.title = "\(tickets.openCount) ticket đang xử lý"
+                let item = tickets.rows.dropFirst(ticket).first ?? tickets.rows.first
+                line.text = item?.title ?? "Chưa có tiêu đề"
+                line.badge = item?.ticketId ?? ""
+            }
         }
         let ttl: TimeInterval = panel.personal ? 7200 : 3600
         let fresh = saved[panel].map { (0..<ttl).contains(now.timeIntervalSince($0)) } ?? false
@@ -177,6 +188,7 @@ struct Dashboard: Codable {
     // Only the selected quotes and display fields belong in the App Group.
     var summary: Dashboard {
         var result = self
+        result.tickets?.more = tickets?.more.map { Array($0.prefix(2)) }
         if let rates { result.rates = MarketTable(updated: rates.updated, quotes: rates.quotes.filter { ["USD","EUR"].contains($0.name) }) }
         if let gold { result.gold = MarketTable(updated: gold.updated, quotes: gold.quotes.filter { ["Miếng SJC","XAU/USD"].contains($0.name) }) }
         return result

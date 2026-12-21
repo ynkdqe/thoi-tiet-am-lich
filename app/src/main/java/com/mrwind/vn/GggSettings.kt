@@ -32,7 +32,8 @@ internal fun GggSettings(palette: AdaptivePalette) {
     var message by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
-        val saved = withContext(Dispatchers.IO) { runCatching { NdaStore.read(context) } }
+        val saved = withContext(Dispatchers.IO) { runCatching { NdaStore.settings(context) } }
+        key = saved.getOrNull()?.provisionedKey.orEmpty()
         saved.getOrNull()?.config?.let {
             environment = it.environment
             tenant = it.tenant
@@ -67,14 +68,20 @@ internal fun GggSettings(palette: AdaptivePalette) {
     val saved = snapshot?.config
     val same = saved != null && saved.environment == environment &&
         saved.tenant == tenant.trim() && saved.username == username.trim()
+    val provided = snapshot?.provisionedKey.orEmpty()
     val valid = NdaConfig.validKey(key)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        SlideEditor(palette, snapshot?.data)
+        HorizontalDivider()
         Text("Chấm công và ticket NDA", color = palette.textPrimary, style = MaterialTheme.typography.titleMedium)
         Text("Giờ công và tên ticket sẽ hiện trên màn hình chính. Chỉ dùng khóa được cấp cho đúng môi trường.",
             color = palette.textSecondary, style = MaterialTheme.typography.bodySmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NdaEnvironment.entries.forEach { option ->
-                FilterChip(environment == option, { environment = option; key = "" },
+                FilterChip(environment == option, { if (environment != option) {
+                    environment = option
+                    key = if (option == NdaEnvironment.Production) provided else ""
+                } },
                     label = { Text(option.name) }, enabled = !busy)
             }
         }
@@ -97,7 +104,7 @@ internal fun GggSettings(palette: AdaptivePalette) {
                     message = "Đã yêu cầu đồng bộ."
                 } else save(NdaConfig(environment, tenant.trim(), username.trim(), key))
             }) { Text(if (same && key.isEmpty()) "Đồng bộ lại" else "Lưu và đồng bộ") }
-            if (saved != null || snapshot == null) {
+            if (saved != null || provided.isNotEmpty() || snapshot == null) {
                 TextButton(enabled = !busy, onClick = { save(null) }) { Text("Xóa cấu hình") }
             }
         }
@@ -106,6 +113,19 @@ internal fun GggSettings(palette: AdaptivePalette) {
             if (data.errors.isEmpty()) {
                 Text(if (data.tickets == null) "Đang chờ đồng bộ…" else "Đã cập nhật chấm công và ticket.",
                     color = palette.textSecondary)
+            }
+            data.tickets?.let { tickets ->
+                if (tickets.rows.isNotEmpty()) {
+                    var expanded by remember { mutableStateOf(false) }
+                    TextButton(onClick = { expanded = !expanded }) {
+                        Text(if (expanded) "Thu gọn" else "Xem ticket (${tickets.rows.size}/${tickets.openCount})")
+                    }
+                    if (expanded) tickets.rows.forEach {
+                        Text(it.ticketId, style = MaterialTheme.typography.labelLarge, color = palette.textSecondary)
+                        Text(it.title ?: "Chưa có tiêu đề", color = palette.textPrimary)
+                        HorizontalDivider()
+                    }
+                }
             }
             data.errors.forEach { (source, code) ->
                 val name = if (source == "attendance") "Chấm công" else "Ticket"

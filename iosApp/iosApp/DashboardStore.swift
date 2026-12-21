@@ -76,6 +76,7 @@ final class DashboardStore: ObservableObject {
             try url.setResourceValues(values)
         } catch { notice = "Không thể lưu dữ liệu cho widget GGG." }
         WidgetCenter.shared.reloadTimelines(ofKind: "GGG")
+        WidgetCenter.shared.reloadTimelines(ofKind: "GGG2")
         WidgetCenter.shared.reloadTimelines(ofKind: "GoldPrices")
     }
 
@@ -89,6 +90,7 @@ final class DashboardStore: ObservableObject {
         }
         board.clearWork(configured: false)
         WidgetCenter.shared.reloadTimelines(ofKind: "GGG")
+        WidgetCenter.shared.reloadTimelines(ofKind: "GGG2")
         try AccountStore.save(next)
         locked = false
         account = next

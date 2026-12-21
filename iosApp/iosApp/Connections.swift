@@ -30,7 +30,7 @@ struct Account: Codable {
         if panel == .attendance {
             items.append(URLQueryItem(name: "date", value: day))
         } else {
-            items += [URLQueryItem(name: "skipCount", value: "0"), URLQueryItem(name: "maxResultCount", value: "1")]
+            items += [URLQueryItem(name: "skipCount", value: "0"), URLQueryItem(name: "maxResultCount", value: "20")]
         }
         url.queryItems = items
         url.percentEncodedQuery = url.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")

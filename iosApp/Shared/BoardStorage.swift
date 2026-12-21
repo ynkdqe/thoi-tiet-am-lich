@@ -7,30 +7,93 @@ enum BoardStorage {
         return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)?
             .appendingPathComponent("ggg-summary.json")
     }
-    static var rotation: Rotation {
-        guard let group, let defaults = UserDefaults(suiteName: group),
-              let data = defaults.data(forKey: "ggg-rotation"),
-              let value = try? JSONDecoder().decode(Rotation.self, from: data) else {
-            let now = Date()
-            select(.rates, at: now)
-            return Rotation(panel: .rates, start: now)
+    private static var defaults: UserDefaults { group.flatMap { UserDefaults(suiteName: $0) } ?? .standard }
+
+    static var smallRotation: SmallRotation {
+        get {
+            if let data = defaults.data(forKey: "ggg2-rotation"),
+               let value = try? JSONDecoder().decode(SmallRotation.self, from: data) { return value }
+            let value = SmallRotation(page: .calendar, start: Date())
+            defaults.set(try? JSONEncoder().encode(value), forKey: "ggg2-rotation")
+            return value
         }
-        return value
+        set { defaults.set(try? JSONEncoder().encode(newValue), forKey: "ggg2-rotation") }
     }
 
-    static func select(_ panel: Panel, at date: Date = Date()) {
-        guard let group, let data = try? JSONEncoder().encode(Rotation(panel: panel, start: date)) else { return }
-        UserDefaults(suiteName: group)?.set(data, forKey: "ggg-rotation")
+    static var settings: SlideOptions {
+        get {
+            guard let data = defaults.data(forKey: "ggg-options"),
+                  let value = try? JSONDecoder().decode(SlideOptions.self, from: data),
+                  value.order.count == Panel.allCases.count, Set(value.order) == Set(Panel.allCases),
+                  !value.visible.isEmpty, SlideOptions.minutes.contains(value.minutesPerPage)
+            else { return SlideOptions() }
+            return value
+        }
+        set {
+            defaults.set(try? JSONEncoder().encode(newValue), forKey: "ggg-options")
+            select(SlidePosition(panel: newValue.visible.first ?? .gold))
+        }
+    }
+
+    static var rotation: Rotation {
+        if let data = defaults.data(forKey: "ggg-rotation"),
+           let value = try? JSONDecoder().decode(Rotation.self, from: data) { return value }
+        let first = Rotation(panel: settings.visible.first ?? .gold, start: Date())
+        select(SlidePosition(panel: first.panel), at: first.start)
+        return first
+    }
+
+    static func select(_ position: SlidePosition, at date: Date = Date()) {
+        let rotation = Rotation(panel: position.panel, start: date, ticket: position.ticket)
+        defaults.set(try? JSONEncoder().encode(rotation), forKey: "ggg-rotation")
+    }
+}
+
+struct SlidePosition: Hashable {
+    let panel: Panel
+    var ticket = 0
+}
+
+struct SlideOptions: Codable, Equatable {
+    static let minutes = [0, 5, 10, 15, 30]
+    var order: [Panel] = [.gold, .rates, .attendance, .tickets]
+    var hidden = Set<Panel>()
+    var minutesPerPage = 30
+    var visible: [Panel] { order.filter { !hidden.contains($0) } }
+    var interval: TimeInterval { TimeInterval(minutesPerPage * 60) }
+
+    func pages(_ board: Dashboard) -> [SlidePosition] {
+        visible.flatMap { panel -> [SlidePosition] in
+            let count = panel == .tickets ? max(1, min(3, board.tickets?.rows.count ?? 0)) : 1
+            return (0..<count).map { SlidePosition(panel: panel, ticket: $0) }
+        }
     }
 }
 
 struct Rotation: Codable {
     let panel: Panel
     let start: Date
-    static let interval: TimeInterval = 1800
+    var ticket: Int? = nil
 
-    func page(at date: Date) -> Panel {
-        let offset = Int(max(0, date.timeIntervalSince(start)) / Self.interval)
-        return Panel(rawValue: (panel.rawValue + offset) % Panel.allCases.count) ?? .rates
+    func page(at date: Date, pages: [SlidePosition], interval: TimeInterval, advance: Int = 0) -> SlidePosition {
+        guard !pages.isEmpty else { return SlidePosition(panel: .gold) }
+        let initial = SlidePosition(panel: panel, ticket: ticket ?? 0)
+        let first = pages.firstIndex(of: initial) ?? pages.firstIndex(where: { $0.panel == panel }) ?? 0
+        let offset = interval > 0 ? Int(max(0, date.timeIntervalSince(start)) / interval) : 0
+        return pages[(first + offset + advance) % pages.count]
+    }
+}
+
+enum SmallPage: Int, Codable, CaseIterable {
+    case calendar, weather, gold, rates, attendance, tickets
+}
+
+struct SmallRotation: Codable {
+    let page: SmallPage
+    let start: Date
+
+    func current(at date: Date, interval: TimeInterval, advance: Int = 0) -> SmallPage {
+        let steps = interval > 0 ? Int(max(0, date.timeIntervalSince(start)) / interval) : 0
+        return SmallPage.allCases[(page.rawValue + steps + advance) % SmallPage.allCases.count]
     }
 }

@@ -6,12 +6,15 @@ private struct BoardEntry: TimelineEntry {
     let date: Date
     let board: Dashboard
     let weather: WidgetEntry?
-    let panel: Panel
+    let pages: [SlidePosition]
+    let position: SlidePosition
+    var smallPage: SmallPage = .calendar
 }
 
 private struct BoardProvider: TimelineProvider {
+    var small = false
     func placeholder(in context: Context) -> BoardEntry {
-        BoardEntry(date: Date(), board: Dashboard(), weather: nil, panel: .rates)
+        BoardEntry(date: Date(), board: Dashboard(), weather: nil, pages: SlideOptions().pages(Dashboard()), position: SlidePosition(panel: .gold))
     }
 
     func getSnapshot(in context: Context, completion: @escaping (BoardEntry) -> Void) {
@@ -27,10 +30,18 @@ private struct BoardProvider: TimelineProvider {
         let board = Dashboard.load(BoardStorage.file)
         let forecast = WeatherFile.widget?.snapshot()
         let rotation = BoardStorage.rotation
-        let elapsed = max(0, now.timeIntervalSince(rotation.start))
-        let next = now.addingTimeInterval(Rotation.interval - elapsed.truncatingRemainder(dividingBy: Rotation.interval))
-        var times = Set((0..<12).map { next.addingTimeInterval(Double($0) * Rotation.interval) })
-        times.insert(now)
+        let square = small ? BoardStorage.smallRotation : nil
+        let options = BoardStorage.settings
+        let pages = options.pages(board)
+        let interval = options.interval
+        var times: Set<Date> = [now, now.addingTimeInterval(21600)]
+        if interval > 0 && (small || pages.count > 1) {
+            let elapsed = max(0, now.timeIntervalSince(square?.start ?? rotation.start))
+            let next = now.addingTimeInterval(interval - elapsed.truncatingRemainder(dividingBy: interval))
+            for index in 0..<Int(21600 / interval) {
+                times.insert(next.addingTimeInterval(Double(index) * interval))
+            }
+        }
         for zone in [TimeZone.current, BoardDay.vietnam] {
             times.insert(BoardDay.midnight(after: now, zone: zone))
         }
@@ -39,8 +50,9 @@ private struct BoardProvider: TimelineProvider {
             times.insert(stamp.addingTimeInterval(kind.personal ? 7200 : 3600))
         }
         return times.sorted().filter { $0 >= now && $0 <= now.addingTimeInterval(21600) }.map { date in
-            let panel = rotation.page(at: date)
-            return BoardEntry(date: date, board: board, weather: forecast?.entries(from: date).first, panel: panel)
+            let position = rotation.page(at: date, pages: pages, interval: interval)
+            return BoardEntry(date: date, board: board, weather: forecast?.entries(from: date).first, pages: pages, position: position,
+                smallPage: square?.current(at: date, interval: interval) ?? .calendar)
         }
     }
 }
@@ -58,20 +70,20 @@ private extension View {
 struct GGGWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "GGG", provider: BoardProvider()) { entry in
-            let panel = entry.panel
+            let panel = entry.position.panel
             let day = entry.board.days.first { $0.date == BoardDay.key(entry.date) }
             VStack(spacing: 5) {
                 Link(destination: URL(string: "weatherlunar://home")!) {
                     GGGHeader(date: entry.date, weather: entry.weather, lunar: day?.lunar ?? entry.weather?.day?.lunar)
                 }
-                let card = PanelCard(panel: panel, line: entry.board.line(panel, at: entry.date))
-                if #available(iOS 17.0, *) {
+                let card = PanelCard(panel: panel, line: entry.board.line(panel, at: entry.date, ticket: entry.position.ticket))
+                if #available(iOS 17.0, *), entry.pages.count > 1 {
                     Button(intent: NextGGGPanel()) { card }
                         .buttonStyle(.plain).accessibilityHint("Chuyển thẻ tiếp theo")
                 } else {
                     card
                 }
-                PageDots(panel: panel)
+                PageDots(pages: entry.pages, selected: entry.position)
             }
             .widgetURL(URL(string: "weatherlunar://ggg"))
             .boardSurface()
@@ -124,5 +136,112 @@ private struct GoldContent: View {
             }
         }
         .font(.caption.bold()).lineLimit(1).minimumScaleFactor(0.75)
+    }
+}
+
+struct SmallGGGWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "GGG2", provider: BoardProvider(small: true)) { entry in
+            Group {
+                if #available(iOS 17.0, *) {
+                    Button(intent: NextSmallPage()) { SmallContent(entry: entry) }
+                        .buttonStyle(.plain).accessibilityHint("Chuyển trang tiếp theo")
+                } else {
+                    SmallContent(entry: entry)
+                }
+            }
+            .widgetURL(URL(string: "weatherlunar://ggg"))
+            .boardSurface()
+        }
+        .configurationDisplayName("GGG 2")
+        .description("Lịch, thời tiết, vàng, tỉ giá, chấm công và số ticket cần xử lý.")
+        .supportedFamilies([.systemSmall])
+    }
+}
+
+private struct SmallContent: View {
+    let entry: BoardEntry
+    private var page: SmallPage { entry.smallPage }
+    private var board: Dashboard { entry.board }
+
+    private var accent: Color {
+        switch page {
+        case .gold: return .orange
+        case .attendance: return board.line(.attendance, at: entry.date).alert ? .orange : .green
+        case .tickets: return .purple
+        default: return .blue
+        }
+    }
+
+    private func heading(_ title: String, _ icon: String, stale: Bool = false) -> some View {
+        Label(title + (stale ? " · cũ" : ""), systemImage: icon)
+            .font(.caption.bold()).foregroundStyle(accent)
+            .frame(maxWidth: .infinity).padding(.vertical, 4)
+            .background(accent.opacity(0.14), in: Capsule())
+    }
+
+    private func pair(_ row: MarketRow?, scale: Double = 1) -> String {
+        func format(_ value: Double?) -> String {
+            price(value.map { $0 / scale }, digits: scale > 1 ? 3 : 2, minimum: 2)
+        }
+        return "\(format(row?.buy)) / \(format(row?.sell))"
+    }
+
+    @ViewBuilder private var content: some View {
+        switch page {
+        case .calendar:
+            let lunar = board.days.first { $0.date == BoardDay.key(entry.date) }?.lunar ?? entry.weather?.day?.lunar
+            heading("Lịch", "moon.stars.fill")
+            Text(BoardDay.key(entry.date, pattern: "dd/MM")).font(.largeTitle.bold())
+            Text("Âm lịch: \(lunar ?? "—")")
+        case .weather:
+            let weather = entry.weather?.snapshot
+            heading("Thời tiết", GGGHeader.symbol(for: entry.weather),
+                    stale: weather != nil && entry.weather?.stale == true)
+            Text(weather.map { "\(price($0.temp, digits: 0))°C" } ?? "—°C").font(.largeTitle.bold())
+            Text(weather?.place ?? "Chọn vị trí")
+        case .gold:
+            heading("Mua / Bán", Panel.gold.icon, stale: board.line(.gold, at: entry.date).stale)
+            Text("SJC · triệu đ/lượng").font(.caption2).foregroundStyle(.secondary)
+            Text(pair(board.gold?.row("Miếng SJC"), scale: 1e6)).bold()
+            Text("Thế giới · USD/oz").font(.caption2).foregroundStyle(.secondary)
+            Text(pair(board.gold?.row("XAU/USD"))).bold()
+        case .rates:
+            heading("VCB · Giá bán", Panel.rates.icon, stale: board.line(.rates, at: entry.date).stale)
+            ForEach(["USD", "EUR"], id: \.self) { code in
+                Text(code).font(.caption2).foregroundStyle(.secondary)
+                Text(price(board.rates?.row(code)?.sell) + " đ").font(.headline)
+            }
+        case .attendance:
+            let line = board.line(.attendance, at: entry.date)
+            heading("Chấm công", Panel.attendance.icon, stale: line.stale)
+            if line.title != Panel.attendance.title { Text(line.title).font(.caption2) }
+            Text(line.text).bold().lineLimit(2)
+            if !line.badge.isEmpty { Text(line.badge).foregroundStyle(accent) }
+        case .tickets:
+            let line = board.line(.tickets, at: entry.date)
+            heading("Ticket", Panel.tickets.icon, stale: line.stale)
+            if board.configured, let count = board.tickets?.openCount {
+                Text(String(count)).font(.largeTitle.bold())
+                Text("Cần xử lý")
+            } else {
+                Text(line.text).lineLimit(2)
+            }
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: 3) {
+            content
+            HStack(spacing: 4) {
+                ForEach(SmallPage.allCases, id: \.self) { item in
+                    Capsule().fill(accent.opacity(item == page ? 1 : 0.28))
+                        .frame(width: item == page ? 14 : 5, height: 5)
+                }
+            }.accessibilityHidden(true).padding(.top, 3)
+        }
+        .font(.subheadline).monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
+        .multilineTextAlignment(.center).frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(Rectangle()).privacySensitive(page == .attendance || page == .tickets)
     }
 }

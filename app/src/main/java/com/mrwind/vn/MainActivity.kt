@@ -279,6 +279,8 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.SideEffect
 import android.view.WindowManager
 import kotlinx.coroutines.Dispatchers
+import androidx.lifecycle.lifecycleScope
+import com.mrwind.vn.dailywidget.NdaStore
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -6621,7 +6623,7 @@ private fun ConnectionSplash(showSpinner: Boolean) {
             )
             Spacer(Modifier.height(20.dp))
             Text(
-                "Thời tiết và Âm lịch",
+                "GGG",
                 color = titleColor,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -6807,6 +6809,11 @@ fun InternetGate(content: @Composable () -> Unit) {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+            lifecycleScope.launch(Dispatchers.IO) {
+                runCatching { NdaStore.settings(applicationContext) }
+            }
+        }
         applyTransparentSystemBars()
         CrashLogger.install(this)
         CrashLogger.showPending(this)
@@ -10862,7 +10869,7 @@ private fun sendFeedbackViaMail(
 ) {
     // Phiên bản đọc thẳng từ versionName trong build.gradle (không cần sửa ở nơi khác)
     val appVersion = UpdateHelper.installedVersionName(context).ifBlank { "?" }
-    val subject = "[Thời tiết & Âm lịch] ${category.label} (v$appVersion)"
+    val subject = "[GGG] ${category.label} (v$appVersion)"
     val body = buildString {
         appendLine("Loại phản hồi: ${category.label}")
         appendLine("Phiên bản app: $appVersion")
@@ -10883,7 +10890,7 @@ private fun sendFeedbackViaMail(
         context.startActivity(Intent.createChooser(intent, "Gửi qua ứng dụng Email"))
     } catch (_: ActivityNotFoundException) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-        clipboard?.setPrimaryClip(ClipData.newPlainText("Phản hồi Thời tiết & Âm lịch", "Subject: $subject\n\n$body"))
+        clipboard?.setPrimaryClip(ClipData.newPlainText("Phản hồi GGG", "Subject: $subject\n\n$body"))
         Toast.makeText(
             context,
             "Không tìm thấy ứng dụng email. Đã sao chép nội dung phản hồi.",

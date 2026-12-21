@@ -425,7 +425,7 @@ object BackupHelper {
             throw IllegalArgumentException("File không đúng định dạng sao lưu")
         }
         if (root.optString("app") != APP_ID) {
-            throw IllegalArgumentException("Đây không phải file sao lưu của ứng dụng Thời tiết & Âm lịch")
+            throw IllegalArgumentException("Đây không phải file sao lưu của ứng dụng GGG")
         }
         if (root.optInt("format", 0) !in 1..FORMAT_VERSION) {
             throw IllegalArgumentException("File sao lưu tạo bởi phiên bản mới hơn, hãy cập nhật ứng dụng rồi thử lại")

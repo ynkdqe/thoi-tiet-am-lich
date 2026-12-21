@@ -17,7 +17,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 
 @Serializable
-internal class NdaSnapshot(val config: NdaConfig? = null, val data: DailyData = DailyData())
+internal class NdaSnapshot(val config: NdaConfig? = null, val data: DailyData = DailyData(),
+                           val provisionedKey: String? = null)
 
 // Keep credentials and their matching display cache in one atomic, non-backed-up record.
 internal object NdaStore {
@@ -47,6 +48,26 @@ internal object NdaStore {
         cipher.init(Cipher.DECRYPT_MODE, secret(), GCMParameterSpec(128, bytes, 0, 12))
         val json = cipher.doFinal(bytes, 12, bytes.size - 12).decodeToString()
         return dailyJson.decodeFromString<NdaSnapshot>(json).also { state.value = it }
+    }
+
+    // Only local debuggable installs can receive a one-time bootstrap via adb run-as.
+    @Synchronized
+    fun settings(context: Context): NdaSnapshot {
+        val saved = read(context)
+        val input = context.noBackupFilesDir.resolve("ggg-bootstrap")
+        if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0 ||
+            !input.exists()) return saved
+        try {
+            if (saved.config != null || input.length() !in 32L..516L) return saved
+            val key = input.readText().trim()
+            if (!NdaConfig.validKey(key)) return saved
+            val snapshot = NdaSnapshot(provisionedKey = key)
+            write(context, snapshot)
+            state.value = snapshot
+            return snapshot
+        } finally {
+            input.delete()
+        }
     }
 
     @Synchronized

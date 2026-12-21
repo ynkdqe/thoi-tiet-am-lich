@@ -412,7 +412,7 @@ object BadgeShareCard {
         val appName = try {
             context.getString(R.string.app_name)
         } catch (_: Exception) {
-            "Thời tiết và Âm lịch"
+            "GGG"
         }
         canvas.drawText(appName, W / 2f, 1302f, text(28f, alpha = 160))
         return bmp

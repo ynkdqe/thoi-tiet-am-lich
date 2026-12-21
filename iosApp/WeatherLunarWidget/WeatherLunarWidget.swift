@@ -87,6 +87,7 @@ struct WeatherWidgets: WidgetBundle {
     var body: some Widget {
         WeatherLunarWidget()
         GGGWidget()
+        SmallGGGWidget()
         GoldWidget()
     }
 }

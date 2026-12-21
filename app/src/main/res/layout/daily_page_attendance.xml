@@ -1,0 +1,27 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:gravity="center_vertical" android:orientation="horizontal"
+        android:paddingStart="9dp" android:paddingEnd="8dp"
+        android:background="@drawable/daily_green" android:baselineAligned="false">
+        <ImageView android:layout_width="23dp" android:layout_height="23dp"
+            android:src="@drawable/daily_clock" android:contentDescription="@null" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="7dp">
+            <TextView android:id="@+id/daily_attendance_title" style="@style/DailyTitle" android:text="@string/daily_attendance" />
+            <TextView android:id="@+id/daily_attendance" style="@style/DailyText"
+                android:layout_marginTop="2dp" android:text="@string/daily_unavailable" />
+        </LinearLayout>
+        <TextView android:id="@+id/daily_late_badge" style="@style/DailyPill"
+            android:background="@drawable/daily_late" android:visibility="gone"
+            android:textColor="@color/daily_late_text" />
+        <TextView android:id="@+id/daily_attendance_badge" style="@style/DailyPill"
+            android:visibility="gone"
+            android:background="@drawable/daily_green_badge"
+            android:textColor="@color/daily_green_accent" />
+    </LinearLayout>
+    <ImageView android:id="@+id/daily_dots" android:layout_width="64dp" android:layout_height="6dp"
+        android:layout_gravity="center_horizontal" android:layout_marginTop="5dp"
+        android:scaleType="centerInside" android:contentDescription="@null" />
+</LinearLayout>

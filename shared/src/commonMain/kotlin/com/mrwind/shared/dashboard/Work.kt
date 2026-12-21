@@ -20,7 +20,19 @@ data class AttendanceData(
 }
 
 @Serializable
-data class WorkTicketData(val openCount: Long, val ticketId: String?, val title: String?)
+data class TicketSummary(val ticketId: String, val title: String?)
+
+@Serializable
+data class WorkTicketData(
+    val openCount: Long,
+    val ticketId: String?,
+    val title: String?,
+    val more: List<TicketSummary> = emptyList()
+) {
+    val rows: List<TicketSummary> get() = if (openCount > 0 && ticketId != null) {
+        listOf(TicketSummary(ticketId, title)) + more
+    } else emptyList()
+}
 
 @Serializable
 class Holiday(val name: String? = null, val type: Int? = null) {
@@ -95,8 +107,11 @@ class PendingTicket(val id: Long, val code: String? = null, val title: String? =
 class TicketPage(val totalCount: Long, val items: List<PendingTicket>) {
     fun display(): WorkTicketData {
         require(totalCount >= 0)
-        val first = items.firstOrNull()?.takeIf { totalCount > 0 }
-        val code = first?.let { it.code?.trim()?.takeIf(String::isNotEmpty) ?: "#${it.id}" }
-        return WorkTicketData(totalCount, code, first?.title?.trim()?.take(120))
+        val rows = items.take(totalCount.coerceAtMost(20).toInt()).map {
+            val code = it.code?.trim()?.takeIf(String::isNotEmpty) ?: "#${it.id}"
+            TicketSummary(code, it.title?.trim()?.takeIf(String::isNotEmpty))
+        }
+        val first = rows.firstOrNull()
+        return WorkTicketData(totalCount, first?.ticketId, first?.title, rows.drop(1))
     }
 }

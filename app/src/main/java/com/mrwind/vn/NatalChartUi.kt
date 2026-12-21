@@ -1378,6 +1378,6 @@ private fun renderNatalCardBitmap(chart: NatalChart, profile: NatalProfile): Bit
         y += 140f
     }
 
-    center("Thời tiết và Âm lịch", h - 50f, 28f, soft, false)
+    center("GGG", h - 50f, 28f, soft, false)
     return bmp
 }

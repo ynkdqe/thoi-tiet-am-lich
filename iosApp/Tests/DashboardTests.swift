@@ -4,6 +4,16 @@ import Foundation
 final class DashboardTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1738081800)
 
+    func testSmallRotationIncludesAllSixPages() {
+        let rotation = SmallRotation(page: .calendar, start: now)
+        let sequence = (0...6).map { step in
+            rotation.current(at: now.addingTimeInterval(Double(step * 300)), interval: 300)
+        }
+        XCTAssertEqual(sequence, [.calendar, .weather, .gold, .rates, .attendance, .tickets, .calendar])
+        XCTAssertEqual(rotation.current(at: now.addingTimeInterval(300), interval: 0), .calendar)
+        XCTAssertEqual(rotation.current(at: now, interval: 0, advance: 1), .weather)
+    }
+
     func testWorkDayExpiresAtVietnamMidnight() {
         var board = Dashboard()
         board.configured = true
@@ -13,10 +23,24 @@ final class DashboardTests: XCTestCase {
         let midnight = BoardDay.midnight(after: now, zone: BoardDay.vietnam)
         XCTAssertEqual(midnight.timeIntervalSince(now), 1800)
         XCTAssertEqual(board.line(.attendance, at: midnight).text, "Chưa có dữ liệu chấm công")
-        XCTAssertEqual(Panel.tickets.next, .rates)
         let rotation = Rotation(panel: .gold, start: now)
-        XCTAssertEqual(rotation.page(at: midnight), .attendance)
-        XCTAssertEqual(rotation.page(at: now.addingTimeInterval(7200)), .gold)
+        let pages = SlideOptions().pages(board)
+        XCTAssertEqual(rotation.page(at: midnight, pages: pages, interval: 1800).panel, .rates)
+        XCTAssertEqual(rotation.page(at: now.addingTimeInterval(7200), pages: pages, interval: 1800).panel, .gold)
+        XCTAssertEqual(rotation.page(at: midnight, pages: pages, interval: 0).panel, .gold)
+    }
+
+    func testHiddenSlidesAndTicketOrder() {
+        var board = Dashboard()
+        board.configured = true
+        board.tickets = PendingTasks(openCount: 8, ticketId: "#1", title: "Một",
+            more: (2...6).map { TicketItem(ticketId: "#\($0)", title: "Việc \($0)") })
+        var options = SlideOptions()
+        options.hidden = [.rates, .attendance]
+        XCTAssertEqual(options.pages(board).map(\.panel), [.gold, .tickets, .tickets, .tickets])
+        XCTAssertEqual(board.summary.tickets?.rows.count, 3)
+        XCTAssertEqual(board.line(.tickets, at: now, ticket: 1).text, "Việc 2")
+        XCTAssertEqual(board.line(.tickets, at: now, ticket: 1).badge, "#2")
     }
 
     func testHolidayAndMissingPunches() {
@@ -86,7 +110,7 @@ final class DashboardTests: XCTestCase {
             XCTAssertFalse(url.absoluteString.contains(account.key))
             XCTAssertTrue(request.value(forHTTPHeaderField: "X-Api-Key") == account.key)
             XCTAssertNil(request.value(forHTTPHeaderField: "Authorization"))
-            XCTAssertTrue(url.absoluteString.contains(panel == .attendance ? "date=2026-12-21" : "skipCount=0&maxResultCount=1"))
+            XCTAssertTrue(url.absoluteString.contains(panel == .attendance ? "date=2026-12-21" : "skipCount=0&maxResultCount=20"))
         }
     }
 }

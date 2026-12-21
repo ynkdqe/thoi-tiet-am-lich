@@ -578,7 +578,7 @@ internal fun WidgetGlassLevelRow(
 
 /** Bề ngang khung xem trước (dp) cho kiểu hẹp 2x1; null = full bề ngang như các kiểu khác. */
 internal fun WidgetStyle.previewWidthDp(compact: Boolean = false): Int? = when (this) {
-    WidgetStyle.CLOCK_2X1, WidgetStyle.LOCATION_2X1, WidgetStyle.DATE_2X1, WidgetStyle.EVENT2, WidgetStyle.CLOCK_2X2 -> 164
+    WidgetStyle.CLOCK_2X1, WidgetStyle.LOCATION_2X1, WidgetStyle.DATE_2X1, WidgetStyle.EVENT2, WidgetStyle.CLOCK_2X2, WidgetStyle.GGG2 -> 164
     WidgetStyle.QR_CODE -> if (compact) 164 else null // bản 2x2 của Mã QR
     else -> null
 }
@@ -692,7 +692,7 @@ internal fun WidgetStyle.sizeLabel(): String = when (this) {
     WidgetStyle.GOLD_DAY -> "4x3"
     WidgetStyle.GOLD_DAY_4X2, WidgetStyle.DAILY -> "4x2"
     WidgetStyle.CLOCK_2X1, WidgetStyle.LOCATION_2X1, WidgetStyle.DATE_2X1 -> "2x1"
-    WidgetStyle.EVENT2, WidgetStyle.CLOCK_2X2 -> "2x2"
+    WidgetStyle.EVENT2, WidgetStyle.CLOCK_2X2, WidgetStyle.GGG2 -> "2x2"
     WidgetStyle.VIETNAM4 -> "4x4"
     WidgetStyle.CAL_4X1, WidgetStyle.CAL_4X1_TT, WidgetStyle.QUOTE_4X1 -> "4x1"
     WidgetStyle.CHIM_LAC, WidgetStyle.LUNAR_HERO, WidgetStyle.CLOCK, WidgetStyle.MINIMAL, WidgetStyle.MINIMAL2, WidgetStyle.CLASSIC, WidgetStyle.LUNAR_BG, WidgetStyle.MONTH_CAL2, WidgetStyle.WINDOW, WidgetStyle.NEON, WidgetStyle.XMAS2, WidgetStyle.SNOWMAN, WidgetStyle.QR_CODE, WidgetStyle.MR_WIND, WidgetStyle.HPBD -> "4x2"
@@ -708,7 +708,7 @@ internal fun WidgetStyle.category(): String = when (this) {
     WidgetStyle.LUNAR_HERO, WidgetStyle.LUNAR_BG, WidgetStyle.CALENDAR2, WidgetStyle.MONTH_CAL, WidgetStyle.MONTH_CAL2, WidgetStyle.CAL_4X1, WidgetStyle.DATE_2X1 -> "Lịch"
     WidgetStyle.WEATHER, WidgetStyle.CAL_4X1_TT, WidgetStyle.LOCATION_2X1 -> "Thời tiết"
     WidgetStyle.WINDOW, WidgetStyle.ARCH, WidgetStyle.PAINTING, WidgetStyle.NEON -> "Phong cảnh"
-    WidgetStyle.AURORA, WidgetStyle.BENTO, WidgetStyle.MR_WIND, WidgetStyle.GOLD_DAY, WidgetStyle.GOLD_DAY_4X2, WidgetStyle.DAILY -> "Tổng hợp"
+    WidgetStyle.AURORA, WidgetStyle.BENTO, WidgetStyle.MR_WIND, WidgetStyle.GOLD_DAY, WidgetStyle.GOLD_DAY_4X2, WidgetStyle.DAILY, WidgetStyle.GGG2 -> "Tổng hợp"
     WidgetStyle.EVENT, WidgetStyle.EVENT2, WidgetStyle.HPBD -> "Sự kiện"
     WidgetStyle.XMAS, WidgetStyle.XMAS2, WidgetStyle.PINE, WidgetStyle.SNOWMAN -> "Giáng sinh"
     WidgetStyle.QUOTE_4X1, WidgetStyle.QR_CODE -> "Khác"

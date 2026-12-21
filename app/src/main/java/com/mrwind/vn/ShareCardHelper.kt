@@ -911,7 +911,7 @@ object ShareCardHelper {
         val appName = try {
             context.getString(R.string.app_name)
         } catch (_: Exception) {
-            "Thời tiết và Âm lịch"
+            "GGG"
         }
         drawFooter(canvas, appName)
 
@@ -1267,7 +1267,7 @@ object ShareCardHelper {
         val appName = try {
             context.getString(R.string.app_name)
         } catch (_: Exception) {
-            "Thời tiết và Âm lịch"
+            "GGG"
         }
         drawCentered(canvas, appName, 1292f, diaryPaint(30f, false, 170, ink, dark), maxWidth = 620f)
         return bmp
@@ -1448,7 +1448,7 @@ object ShareCardHelper {
         val appName = try {
             context.getString(R.string.app_name)
         } catch (_: Exception) {
-            "Thời tiết và Âm lịch"
+            "GGG"
         }
         drawFooter(canvas, appName)
         return bmp
@@ -1547,7 +1547,7 @@ object ShareCardHelper {
         val appName = try {
             context.getString(R.string.app_name)
         } catch (_: Exception) {
-            "Thời tiết và Âm lịch"
+            "GGG"
         }
         drawFooter(canvas, appName)
         return bmp
@@ -1625,7 +1625,7 @@ object ShareCardHelper {
         val appName = try {
             context.getString(R.string.app_name)
         } catch (_: Exception) {
-            "Thời tiết và Âm lịch"
+            "GGG"
         }
         drawFooter(canvas, appName)
         return bmp
@@ -1726,7 +1726,7 @@ object ShareCardHelper {
         val appName = try {
             context.getString(R.string.app_name)
         } catch (_: Exception) {
-            "Thời tiết và Âm lịch"
+            "GGG"
         }
         drawFooter(canvas, appName)
         return bmp
@@ -1854,7 +1854,7 @@ object ShareCardHelper {
         val appName = try {
             context.getString(R.string.app_name)
         } catch (_: Exception) {
-            "Thời tiết và Âm lịch"
+            "GGG"
         }
         drawFooter(canvas, appName)
         return bmp
@@ -2066,7 +2066,7 @@ object ShareCardHelper {
         val appName = try {
             context.getString(R.string.app_name)
         } catch (_: Exception) {
-            "Thời tiết và Âm lịch"
+            "GGG"
         }
         drawFooter(canvas, appName)
         return bmp
@@ -2217,7 +2217,7 @@ object ShareCardHelper {
         val appName = try {
             context.getString(R.string.app_name)
         } catch (_: Exception) {
-            "Thời tiết và Âm lịch"
+            "GGG"
         }
         drawFooter(canvas, appName)
         return bmp
@@ -2598,7 +2598,7 @@ object ShareCardHelper {
         val appName = try {
             context.getString(R.string.app_name)
         } catch (_: Exception) {
-            "Thời tiết và Âm lịch"
+            "GGG"
         }
         drawFooter(canvas, appName)
         return bmp
@@ -2735,7 +2735,7 @@ object ShareCardHelper {
         val appName = try {
             context.getString(R.string.app_name)
         } catch (_: Exception) {
-            "Thời tiết và Âm lịch"
+            "GGG"
         }
         drawFooter(canvas, appName)
         return bmp

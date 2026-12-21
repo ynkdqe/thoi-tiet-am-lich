@@ -186,7 +186,7 @@ internal object AppPermissionHelper {
             if (start(c, Intent().setComponent(ComponentName(pkg, cls)))) {
                 Toast.makeText(
                     c,
-                    "Tìm \"Thời tiết và Âm lịch\" rồi bật Tự khởi chạy",
+                    "Tìm \"GGG\" rồi bật Tự khởi chạy",
                     Toast.LENGTH_LONG
                 ).show()
                 return

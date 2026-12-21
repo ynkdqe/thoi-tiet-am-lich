@@ -879,7 +879,7 @@ internal object MbtiCardRenderer {
         val appName = try {
             context.getString(R.string.app_name)
         } catch (_: Exception) {
-            "Thời tiết và Âm lịch"
+            "GGG"
         }
         val noteP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 28f; color = sub; textAlign = Paint.Align.CENTER }
         val note = TextUtils.ellipsize("Gói ${r.count} câu · Chỉ mang tính giải trí", noteP, 620f, TextUtils.TruncateAt.END).toString()

@@ -32,7 +32,7 @@ internal interface AttendanceService {
 }
 
 internal interface WorkTicketService {
-    @GET("api/widgets/tickets/pending?skipCount=0&maxResultCount=1")
+    @GET("api/widgets/tickets/pending?skipCount=0&maxResultCount=20")
     suspend fun pending(
         @Header("X-Api-Key") key: String,
         @Query("tenant") tenant: String,

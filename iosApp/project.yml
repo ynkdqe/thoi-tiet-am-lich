@@ -38,7 +38,7 @@ targets:
     info:
       path: Generated/App.plist
       properties:
-        CFBundleDisplayName: Thời tiết và Âm lịch
+        CFBundleDisplayName: GGG
         WeatherAppGroup: $(WEATHER_GROUP)
         NSLocationWhenInUseUsageDescription: Xác định vị trí khi bạn chọn xem dự báo thời tiết tại nơi đang ở.
         CADisableMinimumFrameDurationOnPhone: true
@@ -64,7 +64,7 @@ targets:
     info:
       path: Generated/Widget.plist
       properties:
-        CFBundleDisplayName: Thời tiết và Âm lịch
+        CFBundleDisplayName: GGG
         WeatherAppGroup: $(WEATHER_GROUP)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension

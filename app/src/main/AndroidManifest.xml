@@ -210,6 +210,12 @@
                 android:resource="@xml/widget_htc_flip_info" />
         </receiver>
 
+        <receiver android:name=".dailywidget.CompactDailyWidget" android:label="@string/ggg2_name" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ggg2_info" />
+        </receiver>
         <receiver android:name=".dailywidget.DailyWidget" android:label="@string/daily_name"
             android:exported="false">
             <intent-filter>

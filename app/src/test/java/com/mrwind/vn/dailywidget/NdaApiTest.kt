@@ -47,7 +47,7 @@ class NdaApiTest {
         assertEquals("/api/widgets/attendance", calls.first().url.encodedPath)
         assertEquals(day, calls.first().url.queryParameter("date"))
         assertEquals("/api/widgets/tickets/pending", calls.last().url.encodedPath)
-        assertEquals("1", calls.last().url.queryParameter("maxResultCount"))
+        assertEquals("20", calls.last().url.queryParameter("maxResultCount"))
         assertEquals("0", calls.last().url.queryParameter("skipCount"))
         assertEquals(AttendanceData("08:30", "07:15", "Đúng giờ", false), result.attendance)
         assertEquals(WorkTicketData(3000000000L, "TK-1", "Việc"), result.tickets)

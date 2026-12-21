@@ -8,6 +8,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import com.mrwind.vn.dailywidget.CompactDailyWidget
+import com.mrwind.vn.dailywidget.CompactRenderer
 import com.mrwind.vn.dailywidget.DailyRenderer
 import com.mrwind.vn.dailywidget.DailyWidget
 
@@ -67,7 +69,8 @@ enum class WidgetStyle(
     DATE_2X1("Ngày tháng 2x1", "Ngày tháng 2x1: ngày dương ở trên, ngày âm màu chủ đề ở dưới", Date2x1Widget::class.java, 76),
     GOLD_DAY("Ngày vàng", "Thời tiết, âm lịch và giá vàng 4x3. Vuốt dọc bảng giá để xem thêm, chạm ↻ để cập nhật vàng.", GoldDayWidget::class.java, 250),
     GOLD_DAY_4X2("Ngày vàng 4x2", "Thời tiết, âm lịch và giá vàng gọn trong hai hàng. Vuốt dọc để xem thêm giá.", GoldDayCompactWidget::class.java, 158),
-    DAILY("GGG", "Thời tiết, lịch âm, tỉ giá, vàng SJC và vàng thế giới. Chấm công và ticket dùng dữ liệu mẫu. Chạm thẻ để chuyển trang.", DailyWidget::class.java, 158);
+    DAILY("GGG", "Thời tiết, lịch âm, tỉ giá, vàng SJC và vàng thế giới. Kết nối NDA để xem chấm công và ticket. Chạm thẻ để chuyển trang.", DailyWidget::class.java, 158),
+    GGG2("GGG 2", "Chạm để chuyển giữa lịch, thời tiết, giá vàng, tỉ giá, chấm công và số ticket cần xử lý.", CompactDailyWidget::class.java, 164);
 
     /** Bộ vẽ của từng kiểu. */
     val renderer: StyleRenderer
@@ -115,6 +118,7 @@ enum class WidgetStyle(
             GOLD_DAY -> GoldDayRenderer
             GOLD_DAY_4X2 -> GoldDayCompactRenderer
             DAILY -> DailyRenderer
+            GGG2 -> CompactRenderer
         }
 }
 
@@ -170,8 +174,8 @@ object WidgetStyles {
             val renderer = style.renderer
             val ids = manager.getAppWidgetIds(ComponentName(context, style.providerClass))
             if (ids.isEmpty()) continue
-            if (style == WidgetStyle.DAILY) {
-                DailyWidget.render(context, manager, ids)
+            if (style == WidgetStyle.DAILY || style == WidgetStyle.GGG2) {
+                DailyWidget.render(context, manager, ids, style == WidgetStyle.GGG2)
                 continue
             }
             if (renderer is GoldBoardRenderer) {

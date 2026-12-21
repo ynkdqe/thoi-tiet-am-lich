@@ -1,6 +1,9 @@
 package com.mrwind.vn.dailywidget
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.view.View
 import android.widget.RemoteViews
 import com.mrwind.vn.AppTz
@@ -37,17 +40,40 @@ internal fun lunarLabel(context: Context, date: LocalDate): String {
 object DailyRenderer : StyleRenderer {
     override val layoutRes = R.layout.widget_daily
 
-    override fun build(context: Context): RemoteViews {
-        val views = RemoteViews(context.packageName, layoutRes)
-        display(context, views)
-        return views
-    }
+    override fun build(context: Context) = build(context, SlideSettings.read(context))
+
+    internal fun build(context: Context, settings: SlideSettings): RemoteViews =
+        RemoteViews(context.packageName, layoutRes).also { display(context, it, settings) }
 
     override fun bind(context: Context, views: RemoteViews, d: WidgetSnapshot) {
-        display(context, views)
+        display(context, views, SlideSettings.read(context))
     }
 
-    private fun display(context: Context, views: RemoteViews) = with(views) {
+    internal fun dots(context: Context, color: Int, count: Int, selected: Int): Bitmap {
+        val density = context.resources.displayMetrics.density
+        val bitmap = Bitmap.createBitmap((64 * density).toInt(), (6 * density).toInt(), Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.scale(density, density)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = context.getColor(color) }
+        var x = (64f - 14f - (count - 1) * 9f) / 2
+        repeat(count) { i ->
+            val width = if (i == selected) 14f else 6f
+            paint.alpha = if (i == selected) 255 else 90
+            canvas.drawRoundRect(x, 0f, x + width, 6f, 3f, 3f, paint)
+            x += width + 3
+        }
+        return bitmap
+    }
+
+    internal fun flipper(seconds: Int) = when (seconds) {
+        5 -> R.layout.daily_flip_5
+        10 -> R.layout.daily_flip_10
+        15 -> R.layout.daily_flip_15
+        30 -> R.layout.daily_flip_30
+        else -> R.layout.daily_flip_0
+    }
+
+    private fun display(context: Context, views: RemoteViews, settings: SlideSettings) = with(views) {
         val today = dailyDate()
         val snapshot = runCatching { NdaStore.read(context) }.getOrNull()
         val data = snapshot?.data ?: DailyData()
@@ -81,50 +107,82 @@ object DailyRenderer : StyleRenderer {
             else -> context.getColor(R.color.daily_blue_accent)
         })
 
-        val money = NumberFormat.getNumberInstance(Locale.forLanguageTag("vi-VN")).apply {
-            maximumFractionDigits = 2
-        }
-        fun price(value: Double?) = value?.let { money.format(it) } ?: "—"
-        val rates = sellingRates(Market.RATES.read(context))
-        setTextViewText(R.id.daily_rates, rates?.let {
-            context.getString(R.string.daily_values, price(it.usd), price(it.eur))
-        } ?: unknown)
-        val board = Market.GOLD.read(context)
-        val sjc = sjcGold(board)
-        val world = worldGold(board)
-        setTextViewText(R.id.daily_sjc_buy, sjc?.buy ?: "—")
-        setTextViewText(R.id.daily_sjc_sell, sjc?.sell ?: "—")
-        setTextViewText(R.id.daily_world_buy, world?.buy ?: "—")
-        setTextViewText(R.id.daily_world_sell, world?.sell ?: "—")
-        setTextViewText(R.id.daily_gold_title, label(context.getString(R.string.daily_gold),
-            board != null && Market.GOLD.isStale(context)))
-        val attendance = data.attendance?.takeIf { data.attendanceDay == attendanceDay() }
-        setTextViewText(R.id.daily_attendance, attendance?.let {
-            when {
-                it.hasHours -> context.getString(R.string.daily_hours, it.checkIn ?: "--:--", it.checkOut ?: "--:--")
-                it.detail != null -> it.detail
-                it.status.isNotBlank() -> context.getString(R.string.daily_no_punch)
-                else -> context.getString(R.string.daily_no_attendance)
-            }
-        } ?: missing("attendance"))
-        val late = attendance?.late == true
-        setTextViewText(if (late) R.id.daily_late_badge else R.id.daily_attendance_badge, attendance?.status)
-        setViewVisibility(R.id.daily_late_badge, if (late) View.VISIBLE else View.GONE)
-        setViewVisibility(R.id.daily_attendance_badge, if (!attendance?.status.isNullOrBlank() && !late) View.VISIBLE else View.GONE)
-
         val tickets = data.tickets
-        setTextViewText(R.id.daily_tickets, tickets?.let { context.getString(R.string.daily_open, it.openCount) } ?: missing("tickets"))
-        val badge = tickets?.takeIf { it.openCount > 0 }?.let {
-            listOfNotNull(it.ticketId, it.title).joinToString(" ").trim()
+        val rows = tickets?.rows.orEmpty()
+        val pages = settings.pages(rows.size)
+        val layout = flipper(if (pages.size == 1) 0 else settings.seconds)
+        val carousel = RemoteViews(context.packageName, layout)
+        carousel.removeAllViews(R.id.daily_flipper)
+        pages.forEachIndexed { index, page ->
+            val card = RemoteViews(context.packageName, page.slide.layout)
+            with(card) {
+                if (pages.size == 1) setViewVisibility(R.id.daily_dots, View.GONE)
+                else setImageViewBitmap(R.id.daily_dots, dots(context, page.slide.color, pages.size, index))
+                when (page.slide) {
+                    Slide.RATES -> {
+                        val money = NumberFormat.getNumberInstance(Locale.forLanguageTag("vi-VN")).apply {
+                            maximumFractionDigits = 2
+                        }
+                        fun price(value: Double?) = value?.let { money.format(it) } ?: "—"
+                        val rates = sellingRates(Market.RATES.read(context))
+                        setTextViewText(R.id.daily_rates, rates?.let {
+                            context.getString(R.string.daily_values, price(it.usd), price(it.eur))
+                        } ?: unknown)
+                        setTextViewText(R.id.daily_rates_title, label(context.getString(R.string.daily_rates), rates != null && Market.RATES.isStale(context)))
+                    }
+                    Slide.GOLD -> {
+                        val board = Market.GOLD.read(context)
+                        val sjc = sjcGold(board)
+                        val world = worldGold(board)
+                        setTextViewText(R.id.daily_sjc_buy, sjc?.buy ?: "—")
+                        setTextViewText(R.id.daily_sjc_sell, sjc?.sell ?: "—")
+                        setTextViewText(R.id.daily_world_buy, world?.buy ?: "—")
+                        setTextViewText(R.id.daily_world_sell, world?.sell ?: "—")
+                        setTextViewText(R.id.daily_gold_title, label(context.getString(R.string.daily_gold),
+                            board != null && Market.GOLD.isStale(context)))
+                    }
+                    Slide.ATTENDANCE -> {
+                        val attendance = data.attendance?.takeIf { data.attendanceDay == attendanceDay() }
+                        setTextViewText(R.id.daily_attendance, attendance?.let {
+                            when {
+                                it.hasHours -> context.getString(R.string.daily_hours, it.checkIn ?: "--:--", it.checkOut ?: "--:--")
+                                it.detail != null -> it.detail
+                                it.status.isNotBlank() -> context.getString(R.string.daily_no_punch)
+                                else -> context.getString(R.string.daily_no_attendance)
+                            }
+                        } ?: missing("attendance"))
+                        val late = attendance?.late == true
+                        setTextViewText(if (late) R.id.daily_late_badge else R.id.daily_attendance_badge, attendance?.status)
+                        setViewVisibility(R.id.daily_late_badge, if (late) View.VISIBLE else View.GONE)
+                        setViewVisibility(R.id.daily_attendance_badge, if (!attendance?.status.isNullOrBlank() && !late) View.VISIBLE else View.GONE)
+
+                        // Keep recorded punches visible even when a holiday or leave applies.
+                        val title = attendance?.detail?.takeIf { attendance.hasHours }
+                            ?: context.getString(R.string.daily_attendance)
+                        setTextViewText(R.id.daily_attendance_title, label(title, attendance != null && "attendance" in data.stale))
+                    }
+                    Slide.TICKETS -> {
+                        val row = rows.getOrNull(page.ticket)
+                        val title = if (tickets != null && tickets.openCount > 0)
+                            context.getString(R.string.daily_open, tickets.openCount)
+                        else context.getString(R.string.daily_tickets)
+                        setTextViewText(R.id.daily_tickets_title, label(title, tickets != null && "tickets" in data.stale))
+                        val detail = when {
+                            tickets == null -> missing("tickets")
+                            tickets.openCount == 0L -> "Không có ticket cần xử lý"
+                            row == null -> "Chưa có chi tiết ticket"
+                            else -> row.title ?: "Chưa có tiêu đề"
+                        }
+                        setTextViewText(R.id.daily_tickets, detail)
+                        setTextViewText(R.id.daily_tickets_badge, row?.ticketId)
+                        setViewVisibility(R.id.daily_tickets_badge, if (row == null) View.GONE else View.VISIBLE)
+                    }
+                }
+            }
+            carousel.addView(R.id.daily_flipper, card)
         }
-        setTextViewText(R.id.daily_tickets_badge, badge)
-        setViewVisibility(R.id.daily_tickets_badge, if (badge.isNullOrBlank()) View.GONE else View.VISIBLE)
-        setTextViewText(R.id.daily_rates_title, label(context.getString(R.string.daily_rates), rates != null && Market.RATES.isStale(context)))
-        // Keep recorded punches visible even when a holiday or leave applies.
-        val title = attendance?.detail?.takeIf { attendance.hasHours }
-            ?: context.getString(R.string.daily_attendance)
-        setTextViewText(R.id.daily_attendance_title, label(title, attendance != null && "attendance" in data.stale))
-        setTextViewText(R.id.daily_tickets_title, label(context.getString(R.string.daily_tickets), tickets != null && "tickets" in data.stale))
+        removeAllViews(R.id.daily_pages)
+        addView(R.id.daily_pages, carousel)
         setContentDescription(R.id.daily_header, listOfNotNull(
             weather?.city, weather?.let { "${it.temperatureC}°C" }, today.toString(),
             lunarLabel(context, today), context.getString(R.string.daily_refresh)

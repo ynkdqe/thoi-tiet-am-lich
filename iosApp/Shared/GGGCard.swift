@@ -16,6 +16,36 @@ struct PanelCard: View {
     let line: CardLine
 
     var body: some View {
+        Group {
+            if panel == .tickets {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 5) {
+                        Image(systemName: panel.icon).foregroundStyle(panel.tint)
+                        Text(line.title + (line.stale ? " · cũ" : "")).font(.caption.bold())
+                            .minimumScaleFactor(0.78)
+                        Spacer(minLength: 2)
+                        if !line.badge.isEmpty {
+                            Text(line.badge).font(.caption2.bold())
+                                .padding(.horizontal, 7).padding(.vertical, 2)
+                                .background(panel.tint.opacity(0.25), in: Capsule())
+                                .frame(maxWidth: 105, alignment: .trailing)
+                        }
+                    }
+                    Text(line.text).font(.caption).lineLimit(2).minimumScaleFactor(0.88)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            } else {
+                regularContent
+            }
+        }
+        .lineLimit(1)
+        .padding(.horizontal, 10).padding(.vertical, 5)
+        .frame(maxWidth: .infinity, minHeight: 52)
+        .background(panel.tint.opacity(0.13), in: RoundedRectangle(cornerRadius: 14))
+        .privacySensitive(panel.personal)
+    }
+
+    private var regularContent: some View {
         HStack(spacing: 8) {
             Image(systemName: panel.icon).font(.title3).foregroundStyle(panel.tint)
             VStack(alignment: .leading, spacing: 2) {
@@ -31,15 +61,10 @@ struct PanelCard: View {
                     .lineLimit(1).minimumScaleFactor(0.85)
                     .padding(.horizontal, 7).padding(.vertical, 5)
                     .background((line.alert ? Color.orange : panel.tint).opacity(0.25), in: Capsule())
-                    .frame(maxWidth: panel == .tickets ? 110 : 85, alignment: .trailing)
+                    .frame(maxWidth: 85, alignment: .trailing)
                     .layoutPriority(1)
             }
         }
-        .lineLimit(1)
-        .padding(.horizontal, 10).padding(.vertical, 5)
-        .frame(maxWidth: .infinity, minHeight: 52)
-        .background(panel.tint.opacity(0.13), in: RoundedRectangle(cornerRadius: 14))
-        .privacySensitive(panel.personal)
     }
 }
 
@@ -48,7 +73,7 @@ struct GGGHeader: View {
     let weather: WidgetEntry?
     let lunar: String?
 
-    private var symbol: String {
+    static func symbol(for weather: WidgetEntry?) -> String {
         let text = weather?.snapshot?.description.lowercased() ?? ""
         if text.contains("dông") { return "cloud.bolt.rain.fill" }
         if text.contains("tuyết") { return "cloud.snow.fill" }
@@ -61,7 +86,7 @@ struct GGGHeader: View {
     var body: some View {
         HStack(spacing: 6) {
             HStack(spacing: 7) {
-                Image(systemName: symbol).symbolRenderingMode(.multicolor).font(.title)
+                Image(systemName: Self.symbol(for: weather)).symbolRenderingMode(.multicolor).font(.title)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(weather?.snapshot.map { "\(price($0.temp, digits: 0))°C" } ?? "—°C")
                         .font(.title2.bold())
@@ -85,12 +110,15 @@ struct GGGHeader: View {
 }
 
 struct PageDots: View {
-    let panel: Panel
+    let pages: [SlidePosition]
+    let selected: SlidePosition
     var body: some View {
         HStack(spacing: 5) {
-            ForEach(Panel.allCases, id: \.self) { page in
-                Capsule().fill(panel.tint.opacity(panel == page ? 1 : 0.28))
-                    .frame(width: page == panel ? 16 : 6, height: 6)
+            if pages.count > 1 {
+                ForEach(pages, id: \.self) { page in
+                    Capsule().fill(selected.panel.tint.opacity(selected == page ? 1 : 0.28))
+                        .frame(width: selected == page ? 16 : 6, height: 6)
+                }
             }
         }
         .accessibilityHidden(true)
