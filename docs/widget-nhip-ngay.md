@@ -1,20 +1,20 @@
-# Nhịp ngày 4×2
+# GGG 4×2
 
-Trong Trang chủ → Widget → Tổng hợp, chọn **Nhịp ngày 4x2** rồi ghim. Chạm nửa trên để làm mới. Ở chế độ vị trí tự động, ứng dụng có thể hỏi quyền định vị. Tác vụ nền dùng địa điểm đã lưu. Thẻ dưới đổi sau 6 giây hoặc khi chạm. Android có thể trì hoãn công việc định kỳ 30 phút để tiết kiệm pin.
+Trong Trang chủ → Widget → Tổng hợp, chọn **GGG** rồi ghim. Chạm nửa trên để làm mới. Ở chế độ vị trí tự động, ứng dụng có thể hỏi quyền định vị. Tác vụ nền dùng địa điểm đã lưu. Thẻ dưới đổi sau 6 giây hoặc khi chạm. Android có thể trì hoãn công việc định kỳ 30 phút để tiết kiệm pin.
 
 Widget và bản xem trước đọc cùng dữ liệu với ứng dụng. Thời tiết lấy từ Open-Meteo. Bốn thẻ lần lượt hiển thị giá bán USD và EUR của Vietcombank, giá mua và bán vàng SJC (triệu đồng/lượng) và vàng thế giới (USD/oz) từ Vang.today, chấm công và ticket. Giá đã lưu quá một giờ và thời tiết đã lưu quá hai giờ có nhãn “cũ”. Vietcombank giới hạn một lần tải mỗi 5 phút.
 
-## Nối API nội bộ
+## Kết nối NDA
 
-Các tệp Kotlin nằm trong [dailywidget](../app/src/main/java/com/mrwind/vn/dailywidget). Chấm công và ticket dùng dữ liệu mẫu. Ngày dương và lịch âm tính trên thiết bị.
+1. Vào **Cài đặt → GGG**. Chọn Production (`https://api.anhnd.me`) hoặc Dev (`https://api-dev.anhnd.me`).
+2. Nhập tên hoặc UUID tenant, username NDA và API key dài 32–512 ký tự do quản trị viên cấp cho môi trường này. Chọn **Lưu và đồng bộ**. Dùng **Đồng bộ lại** để kiểm tra kết nối đã lưu.
+3. Khi đổi môi trường hoặc tài khoản, nhập lại khóa. Lưu cấu hình mới hoặc chọn **Xóa cấu hình** sẽ xóa dữ liệu GGG trước đó. Hai thẻ nội bộ sẽ hướng dẫn cấu hình khi chưa kết nối.
 
-1. Trong [DailyServices.kt](../app/src/main/java/com/mrwind/vn/dailywidget/data/DailyServices.kt), thay `ATTENDANCE_BASE_URL` và `TICKETS_BASE_URL` bằng URL HTTPS kết thúc bằng `/`. Sửa `@GET` theo đường dẫn thật. Hàm `attendance` gửi `Authorization: Bearer …`, hàm `tickets` gửi `X-API-Key`. Đổi tên và cách tạo header theo tài liệu API. Lấy thông tin xác thực từ phiên người dùng khi gọi.
-2. Ánh xạ JSON sang [AttendanceData và WorkTicketData](../app/src/main/java/com/mrwind/vn/dailywidget/data/DailyModels.kt). Nếu API trả danh sách, chọn ticket ưu tiên cao nhất, sau đó chọn ticket mới nhất trong cùng mức ưu tiên. Trả mã kèm dấu # và số ticket mở. Giờ vào và ra có thể để null.
-3. Trong `dailyRepositories` ở cuối [DailyRepositories.kt](../app/src/main/java/com/mrwind/vn/dailywidget/data/DailyRepositories.kt), thay từng nguồn khi có sẵn hàm lấy thông tin xác thực của dự án.
+Khóa dùng chung có thể đọc mọi tài khoản được máy chủ cho phép. Chỉ cấp khóa cho người được phép xem toàn bộ danh sách. Giờ công và tên ticket hiện trên màn hình chính. Ứng dụng mã hóa cấu hình và dữ liệu hiển thị bằng khóa Android Keystore trong vùng không sao lưu. Sau khi cài lại ứng dụng cần cấu hình lại.
 
-```kotlin
-attendance = InternalApis.attendance { session.accessToken() },
-tickets = InternalApis.tickets { session.ticketApiKey() }
-```
+[DailyServices.kt](../app/src/main/java/com/mrwind/vn/dailywidget/data/DailyServices.kt) gọi HTTPS GET với header `X-Api-Key` và hai tham số `tenant`, `username`. Cả hai API đọc bản ghi đã đồng bộ trên NDA.
 
-`session` minh họa đối tượng quản lý phiên của ứng dụng. Khi tích hợp đăng nhập, xóa bộ nhớ đệm `daily_widget_v1` khi đăng xuất hoặc đổi tài khoản. Nút đồng bộ trên widget gọi [DailyWorker](../app/src/main/java/com/mrwind/vn/dailywidget/DailyWorker.kt).
+- `/api/widgets/attendance` nhận `date` theo giờ Việt Nam. Giờ vào/ra được đổi từ UTC theo múi giờ trả về. Khi có ít nhất một lượt chấm công, dấu gạch biểu thị giờ còn thiếu. Ngày nghỉ hiển thị tên do NDA cung cấp. Nghỉ phép hiển thị cả ngày, buổi sáng, buổi chiều hoặc khung giờ địa phương. Nếu vẫn có lượt chấm công, tên ngày nghỉ hoặc loại phép chuyển lên dòng tiêu đề để giữ giờ vào/ra. Nhãn “Đi muộn” màu cam dựa trên cờ của NDA. Khi chưa có lượt chấm công và trạng thái, thẻ hiện “Chưa có dữ liệu chấm công”.
+- `/api/widgets/tickets/pending` nhận `skipCount=0`, `maxResultCount=1`. Widget hiển thị tổng `totalCount` và ticket đầu tiên theo thứ tự hạn xử lý của máy chủ.
+
+Khi mất mạng hoặc máy chủ gặp lỗi, widget giữ dữ liệu gần nhất kèm nhãn “cũ”, ẩn giờ công khác ngày và thử lại với thời gian chờ tăng dần. Xem lý do lỗi trong **Cài đặt → GGG**. Lỗi 401 hoặc 403 làm ẩn dữ liệu của cả hai thẻ. Kiểm tra quyền tài khoản với quản trị viên. Với lỗi 404, kiểm tra môi trường và liên kết nhân viên.

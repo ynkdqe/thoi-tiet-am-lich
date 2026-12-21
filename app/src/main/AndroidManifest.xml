@@ -232,10 +232,10 @@
         <service android:name=".GoldRowsService" android:exported="false"
             android:permission="android.permission.BIND_REMOTEVIEWS" />
 
-        <!-- Widget kiểu "Mr.Wind" -->
+        <!-- Widget kiểu "Kính trong" -->
         <receiver
             android:name=".MrWindWidget"
-            android:label="Mr.Wind"
+            android:label="Kính trong"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

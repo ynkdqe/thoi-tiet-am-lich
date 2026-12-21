@@ -117,11 +117,6 @@ object BirthdayHelper {
     private const val HOLIDAY_NOTIFICATION_ID = 1002
     private const val LUNAR_USEFUL_NOTIFICATION_ID = 1003
     private const val RAM_MUNG1_NOTIFICATION_ID = 1004
-    private const val ADMIN_DAY = 31
-    private const val ADMIN_MONTH = 12
-    const val ADMIN_BIRTHDAY_MESSAGE =
-        "Hôm nay là sinh nhật của admin Mr.Wind. Hãy cùng chúc mừng anh ấy nhé!"
-
     val DEFAULT_VIETNAM_AND_INTERNATIONAL_HOLIDAYS: List<HolidayDefinition> = listOf(
         // Dương lịch (Việt Nam & Quốc tế phổ biến tại Việt Nam)
         HolidayDefinition("solar_01_01", "Tết Dương lịch", 1, 1, HolidayCalendarType.SOLAR),
@@ -673,7 +668,6 @@ object BirthdayHelper {
     fun cancelReminderNotification(context: Context, kind: String) {
         val id = when (kind) {
             "birthday" -> 1001
-            "admin" -> 1002
             "holiday" -> HOLIDAY_NOTIFICATION_ID
             "rammung1" -> RAM_MUNG1_NOTIFICATION_ID
             else -> return
@@ -763,13 +757,6 @@ object BirthdayHelper {
         return "${todayDateKey()}|$ids"
     }
 
-    fun isAdminBirthdayToday(): Boolean {
-        val cal = vietnamCalendarAtOffset(0)
-        val day = cal.get(Calendar.DAY_OF_MONTH)
-        val month = cal.get(Calendar.MONTH) + 1
-        return day == ADMIN_DAY && month == ADMIN_MONTH
-    }
-
     fun getTodayBirthdays(context: Context): List<BirthdayItem> {
         val cal = vietnamCalendarAtOffset(0)
         val day = cal.get(Calendar.DAY_OF_MONTH)
@@ -781,7 +768,6 @@ object BirthdayHelper {
         // Sinh nhật người dùng: chỉ hiện khi hôm nay chưa bấm "đã nhớ" (trước đây thiếu kiểm tra này)
         val hasUserBirthdaysToday = getTodayBirthdays(context).isNotEmpty() &&
             AppPrefs.getLastPopupDate(context) != birthdayDayToken(context)
-        // Sinh nhật admin có pop-up riêng (shouldShowAdminPopupToday), không tính chung ở đây
         val activeHolidays = getActiveHolidaysForToday(context)
         val hasHolidayPopupToday = activeHolidays.isNotEmpty() &&
             getLastHolidayAlertKey(context) != buildHolidayAlertToken(activeHolidays)
@@ -804,17 +790,6 @@ object BirthdayHelper {
         }
     }
 
-    /** Pop-up RIÊNG của sinh nhật admin Mr.Wind: hôm nay là 31/12 và chưa bấm xác nhận. */
-    fun shouldShowAdminPopupToday(context: Context): Boolean =
-        isAdminBirthdayToday() && AppPrefs.getLastAdminPopupDate(context) != todayDateKey()
-
-    /** Đánh dấu pop-up sinh nhật admin đã được xác nhận hôm nay. */
-    fun markAdminPopupShownToday(context: Context) {
-        if (isAdminBirthdayToday()) {
-            AppPrefs.setLastAdminPopupDate(context, todayDateKey())
-        }
-    }
-
     /** Chỉ đánh dấu pop-up ngày lễ / kỷ niệm đã được xác nhận hôm nay. */
     fun markHolidayAlertHandledToday(context: Context) {
         val activeHolidays = getActiveHolidaysForToday(context)
@@ -824,12 +799,8 @@ object BirthdayHelper {
     }
 
     fun markAppPopupShownToday(context: Context) {
-        val key = todayDateKey()
         if (getTodayBirthdays(context).isNotEmpty()) {
             AppPrefs.setLastPopupDate(context, birthdayDayToken(context))
-        }
-        if (isAdminBirthdayToday()) {
-            AppPrefs.setLastAdminPopupDate(context, key)
         }
         val activeHolidays = getActiveHolidaysForToday(context)
         if (activeHolidays.isNotEmpty()) {
@@ -892,57 +863,11 @@ object BirthdayHelper {
         }
     }
 
-    /** Thông báo riêng cho sinh nhật admin Mr.Wind (31/12), mỗi ngày chỉ gửi 1 lần, tách biệt với thông báo sinh nhật người thân. */
-    private fun notifyAdminBirthdayOncePerDay(context: Context) {
-        if (!isAdminBirthdayToday()) return
-        val prefs = context.getSharedPreferences("birthday_admin_notify", Context.MODE_PRIVATE)
-        val today = todayDateKey()
-        if (prefs.getString("last_date", "") == today) return
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val granted = ContextCompat.checkSelfPermission(
-                context, Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-            if (!granted) return
-        }
-
-        createChannelIfNeeded(context)
-
-        val openIntent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-        val pendingIntent = PendingIntent.getActivity(
-            context,
-            2027,
-            openIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_popup_reminder)
-            .setContentTitle("Chúc mừng sinh nhật admin Mr.Wind!")
-            .setContentText(ADMIN_BIRTHDAY_MESSAGE)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(ADMIN_BIRTHDAY_MESSAGE))
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setContentIntent(pendingIntent)
-            .setAutoCancel(true)
-            .build()
-
-        try {
-            NotificationManagerCompat.from(context).notify(1002, notification)
-            prefs.edit().putString("last_date", today).apply()
-        } catch (_: SecurityException) {
-        }
-    }
-
     fun notifyTodayBirthdaysOncePerDay(context: Context) {
         // Chúc mừng sinh nhật của chính người dùng (Thông tin cá nhân), 1 lần/ngày
         PersonalInfoHelper.notifyBirthdayOncePerDay(context)
         notifyTodayHolidaysOncePerDay(context)
         notifyLunarUsefulInfoOncePerDay(context)
-
-        // Sinh nhật admin Mr.Wind là NGOẠI LỆ: có thông báo riêng, không gộp chung với sinh nhật người thân
-        notifyAdminBirthdayOncePerDay(context)
 
         // Sinh nhật người thân: thông báo do báo thức theo giờ riêng của từng sinh nhật lo (ManualEventHelper),
         // ở đây chỉ còn pop-up khi mở app nên không gửi thêm thông báo trùng.

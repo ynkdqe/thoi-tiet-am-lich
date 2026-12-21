@@ -50,7 +50,7 @@ import androidx.compose.ui.unit.sp
 
 // =====================================================================================
 //  HƯỚNG DẪN SỬ DỤNG
-//  - Nút "?" nhỏ nằm cạnh nút Tải xuống / Thông tin liên hệ ở cuối tab Cài đặt.
+//  - Nút "?" nhỏ nằm cạnh nút Tải xuống / Thông tin ứng dụng ở cuối tab Cài đặt.
 //  - Bấm vào mở pop-up gồm 7 thẻ tiêu đề kéo ngang được: Trang chủ, Lịch, Tính năng, Nhắc nhở,
 //    Nhật kí, Cài đặt, Khác. Nội dung mỗi thẻ kéo lên xuống; vuốt ngang để đổi thẻ.
 //  - Bấm vào mục có chữ "Đi tới ›" để đóng pop-up và nhảy tới đúng tính năng đó
@@ -396,7 +396,7 @@ internal val USER_GUIDE_TABS: List<GuideTab> = listOf(
             ),
             GuideEntry(
                 title = "Báo cáo lỗi và đề xuất",
-                body = "Chọn “Báo cáo lỗi” hoặc “Đề xuất”, nhập nội dung rồi bấm “Gửi qua Email”. App mở trình gửi mail kèm thông tin phiên bản và thiết bị.",
+                body = "Chọn “Báo cáo lỗi” hoặc “Đề xuất”, nhập nội dung rồi bấm “Gửi qua Email”. Chọn người nhận trong ứng dụng email. Thư kèm thông tin phiên bản và thiết bị.",
                 jumpLabel = "Báo cáo lỗi và đề xuất"
             )
         )
@@ -471,9 +471,9 @@ internal val USER_GUIDE_TABS: List<GuideTab> = listOf(
                 jumpLabel = "Tải xuống phiên bản mới"
             ),
             GuideEntry(
-                title = "Nút Thông tin liên hệ",
-                body = "Nút hình người ở cuối tab Cài đặt: mở thông tin tác giả Mr.Wind với liên kết Facebook, Xiaomi Community và mục ủng hộ qua mã QR.",
-                jumpLabel = "Thông tin liên hệ"
+                title = "Nút Thông tin ứng dụng",
+                body = "Nút thông tin ở cuối tab Cài đặt hiển thị tên ứng dụng, phiên bản và GGG DF1.",
+                jumpLabel = "Thông tin ứng dụng"
             ),
             GuideEntry(
                 title = "Nút Hướng dẫn sử dụng",
@@ -702,7 +702,7 @@ private fun GuideEntryCard(
 }
 
 // ---------------------------------------------------------------------------------------
-//  NÚT "?" Ở CUỐI TAB CÀI ĐẶT (cùng kiểu với nút Tải xuống / Thông tin liên hệ)
+//  NÚT "?" Ở CUỐI TAB CÀI ĐẶT (cùng kiểu với nút Tải xuống / Thông tin ứng dụng)
 // ---------------------------------------------------------------------------------------
 
 @Composable

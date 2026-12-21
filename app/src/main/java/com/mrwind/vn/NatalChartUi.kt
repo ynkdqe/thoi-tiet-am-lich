@@ -1296,7 +1296,6 @@ private fun firstSentence(s: String): String {
 
 private fun renderNatalCardBitmap(chart: NatalChart, profile: NatalProfile): Bitmap {
     val w = 1080
-    // Cao 2000 để chừa chỗ cho mã QR "Quét để tải app" ở góc dưới phải, bên dưới phần luận giải
     val h = 2000
     val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     val c = android.graphics.Canvas(bmp)
@@ -1379,7 +1378,6 @@ private fun renderNatalCardBitmap(chart: NatalChart, profile: NatalProfile): Bit
         y += 140f
     }
 
-    center("Thời tiết và Âm lịch · by Mr.Wind", h - 50f, 28f, soft, false)
-    QrCodeGen.drawDownloadQr(c, w, h)
+    center("Thời tiết và Âm lịch", h - 50f, 28f, soft, false)
     return bmp
 }

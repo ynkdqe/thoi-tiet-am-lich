@@ -95,7 +95,7 @@ object WeatherService {
         if (dailyItems.size <= 1) return
         val sevenNext = dailyItems.drop(1).take(7).map { day ->
             val icon = weatherEmojiForWidgetCode(day.weatherCode)
-            // "dd/MM|icon|cao|thấp|%mưa". Phần 3 (cao) là Mr.Wind dùng; các chỗ đọc cũ chỉ lấy tối đa 3 phần đầu nên không ảnh hưởng.
+            // "dd/MM|icon|cao|thấp|%mưa". Phần 3 (cao) là Kính trong dùng; các chỗ đọc cũ chỉ lấy tối đa 3 phần đầu nên không ảnh hưởng.
             "${day.dateLabel}|$icon|${day.maxTemp}|${day.minTemp}|${day.rainChance}"
         }
         if (sevenNext.isNotEmpty()) {

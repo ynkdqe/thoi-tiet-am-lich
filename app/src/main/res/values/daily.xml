@@ -1,5 +1,5 @@
 <resources>
-    <string name="daily_name">Nhịp ngày 4x2</string>
+    <string name="daily_name">GGG</string>
     <string name="daily_rates">VCB · Giá bán</string>
     <string name="daily_gold">Giá vàng</string>
     <string name="daily_sjc">SJC · triệu đ/lượng</string>
@@ -18,6 +18,8 @@
         <item name="android:textColor">@color/daily_ink</item>
     </style>
     <string name="daily_attendance">Bảng chấm công</string>
+    <string name="daily_no_attendance">Chưa có dữ liệu chấm công</string>
+    <string name="daily_no_punch">Chưa ghi nhận giờ vào/ra</string>
     <string name="daily_tickets">Ticket công việc</string>
     <string name="daily_hours">Vào: %1$s  |  Ra: %2$s</string>
     <string name="daily_values">USD: %1$s đ   |  EUR: %2$s đ</string>

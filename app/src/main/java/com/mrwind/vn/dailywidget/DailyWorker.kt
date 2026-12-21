@@ -15,30 +15,50 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.coroutineScope
-import com.mrwind.vn.dailywidget.data.DailyData
-import com.mrwind.vn.dailywidget.data.dailyJson
-import com.mrwind.vn.dailywidget.data.dailyRepositories
+import com.mrwind.vn.dailywidget.data.InternalApis
+import com.mrwind.vn.dailywidget.data.attendanceDay
+import com.mrwind.vn.dailywidget.data.temporary
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.encodeToString
 import java.util.concurrent.TimeUnit
 
-internal class DailyCache(context: Context) {
-    private val prefs = context.getSharedPreferences("daily_widget_v1", Context.MODE_PRIVATE)
-
-    fun read(): DailyData {
-        val raw = prefs.getString("board", null) ?: return DailyData()
-        return runCatching { dailyJson.decodeFromString<DailyData>(raw) }.getOrDefault(DailyData())
+class NdaWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val context = applicationContext
+        try {
+            val source = NdaStore.read(context)
+            val config = source.config ?: return Result.success()
+            val day = attendanceDay()
+            val data = InternalApis.repositories(config, day).refresh(source.data, day,
+                retryOnly = runAttemptCount > 0 && source.data.attendanceDay == day)
+            if (!NdaStore.publish(context, source, data)) return Result.success()
+            DailyWidget.updateAll(context)
+            if (runAttemptCount < 3 && data.errors.values.any(::temporary) &&
+                data.errors.values.none { it == 401 || it == 403 }) {
+                return Result.retry()
+            }
+            return Result.success()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return Result.failure()
+        }
     }
 
-    fun save(data: DailyData) {
-        prefs.edit().putString("board", dailyJson.encodeToString(data)).apply()
+    companion object {
+        const val NAME = "ggg_nda_sync"
+        fun enqueue(context: Context, replace: Boolean = false) {
+            WorkManager.getInstance(context).enqueueUniqueWork(NAME,
+                if (replace) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP,
+                OneTimeWorkRequestBuilder<NdaWorker>().build())
+        }
     }
 }
 
 class DailyWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result = lock.withLock {
         val manual = inputData.getBoolean("manual", false)
+        NdaWorker.enqueue(applicationContext, replace = manual)
         // A header tap already refreshes weather in LocationRefreshActivity (foreground GPS).
         coroutineScope {
             if (!manual) launch(Dispatchers.IO) {
@@ -48,9 +68,6 @@ class DailyWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
                 refreshSource { market.refresh(applicationContext, manual) }
             }
         }
-        val cache = DailyCache(applicationContext)
-        val data = dailyRepositories.refresh(cache.read(), dailyDate().toString())
-        cache.save(data)
         DailyWidget.updateAll(applicationContext)
         Result.success()
     }
@@ -86,6 +103,7 @@ class DailyWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             WorkManager.getInstance(context).apply {
                 cancelUniqueWork(PERIODIC)
                 cancelUniqueWork(MANUAL)
+                cancelUniqueWork(NdaWorker.NAME)
             }
         }
     }

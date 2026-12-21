@@ -17,8 +17,6 @@ import android.hardware.SensorManager
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
-import android.os.Environment
-import android.provider.MediaStore
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -109,6 +107,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.AddTask
 import androidx.compose.material.icons.filled.AddToHomeScreen
 import androidx.compose.material.icons.filled.Alarm
@@ -132,7 +131,6 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonSearch
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -302,11 +300,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
 
-private const val FEEDBACK_EMAIL = "duynghiduc12@gmail.com"
 private const val DEFAULT_BG_MUSIC_VOLUME = 0.25f
-private const val CONTACT_FACEBOOK_URL = "https://www.facebook.com/share/1JGhc8m62i/"
-private const val CONTACT_XIAOMI_COMMUNITY_URL = "https://new.c.mi.com/vn/user/69262e0d27ba478accf81225d37774a7/"
-private const val CONTACT_DONATE_MBBANK_TEXT = "Ủng hộ anh ấy một cốc cà hê qua MBBank: 3231121997"
 
 private val FOOD_AND_DRINK_OPTIONS = listOf(
     "Bún bò Huế",
@@ -3573,7 +3567,7 @@ private val REMINDER_SUBPAGE_SECTIONS = setOf(
 /** Giao diện gọn: các thẻ ở tab Cài đặt mở thành trang phụ. */
 private val SETTINGS_SUBPAGE_SECTIONS = setOf(
     ExpandableSection.PERSONAL_INFO, ExpandableSection.ACCENT_COLOR, ExpandableSection.APP_APPEARANCE_AUDIO,
-    ExpandableSection.LOCATION, ExpandableSection.WEATHER_SOURCE, ExpandableSection.PERMISSIONS,
+    ExpandableSection.LOCATION, ExpandableSection.WEATHER_SOURCE, ExpandableSection.GGG, ExpandableSection.PERMISSIONS,
     ExpandableSection.BACKUP_RESTORE, ExpandableSection.BUG_REPORT
 )
 
@@ -3627,6 +3621,8 @@ private val MAIN_TAB_ITEM_KEYS: Map<MainTab, List<String>> = mapOf(
         "app_and_widget_appearance_row_section",
         "location_and_signature_section",
         "font_scale_section",
+        "weather_source_section",
+        "ggg_section",
         "permissions_section",
         "backup_restore_section",
         "bug_report_section",
@@ -3788,6 +3784,10 @@ private val FEATURE_SEARCH_TARGETS: List<FeatureSearchTarget> = listOf(
         listOf("vị trí", "gps", "địa điểm", "thành phố")
     ),
     FeatureSearchTarget(
+        "GGG", MainTab.SETTINGS, ExpandableSection.GGG, "ggg_section",
+        listOf("chấm công", "ticket", "nda", "api key", "tenant")
+    ),
+    FeatureSearchTarget(
         "Nguồn thời tiết", MainTab.SETTINGS, ExpandableSection.WEATHER_SOURCE, "weather_source_section",
         listOf("nguồn", "mô hình", "dự báo", "ecmwf", "gfs", "icon", "jma", "open-meteo", "thời tiết")
     ),
@@ -3808,8 +3808,8 @@ private val FEATURE_SEARCH_TARGETS: List<FeatureSearchTarget> = listOf(
         listOf("tải xuống", "cập nhật ứng dụng", "phiên bản", "download")
     ),
     FeatureSearchTarget(
-        "Thông tin liên hệ", MainTab.SETTINGS, null, "bottom_contact_button_row",
-        listOf("liên hệ", "tác giả", "thông tin", "ủng hộ", "donate", "facebook")
+        "Thông tin ứng dụng", MainTab.SETTINGS, null, "bottom_contact_button_row",
+        listOf("tác giả", "thông tin", "GGG DF1")
     ),
     FeatureSearchTarget(
         "Gợi ý món ăn", MainTab.WEATHER, null, "",
@@ -4754,6 +4754,7 @@ private enum class ExpandableSection {
     ACCENT_COLOR,
     LOCATION,
     WEATHER_SOURCE,
+    GGG,
     TODO,
     LEDGER,
     MEDS,
@@ -5327,7 +5328,7 @@ private fun TopBarDayNightIndicator(
 }
 
 @Composable
-private fun BottomContactCircleButton(
+private fun BottomAboutCircleButton(
     palette: AdaptivePalette,
     accentColor: Color,
     isActive: Boolean,
@@ -5386,8 +5387,8 @@ private fun BottomContactCircleButton(
                 modifier = Modifier.fillMaxSize()
             ) {
                 Icon(
-                    imageVector = Icons.Default.Person,
-                    contentDescription = "Thông tin liên hệ",
+                    imageVector = Icons.Default.Info,
+                    contentDescription = "Thông tin ứng dụng",
                     tint = palette.accentText(accentColor),
                     modifier = Modifier
                         .size(20.dp)
@@ -5616,84 +5617,6 @@ private fun homeGreetingForNow(context: Context): String {
         prefs.edit().putString(key, (recent + msg).takeLast(keep.coerceAtLeast(1)).joinToString("\u001F")).apply()
         // Câu đã kết thúc bằng emoji (vd. 😁, 👋) thì không thêm icon nữa cho khỏi lặp
         if (endsWithEmoji(msg)) msg else "$msg ${CHEERFUL_END_ICONS.random()}"
-    }
-}
-
-/** Lưu ảnh mã QR ủng hộ vào thư viện ảnh của máy (Pictures/ThoiTietAmLich). Trả về true nếu thành công. */
-private fun saveDonateQrToGallery(context: Context): Boolean {
-    return try {
-        val drawable = ContextCompat.getDrawable(context, R.drawable.donate_qr) ?: return false
-        val w = drawable.intrinsicWidth.takeIf { it > 0 } ?: 1024
-        val h = drawable.intrinsicHeight.takeIf { it > 0 } ?: 1024
-        val bitmap = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
-        val canvas = android.graphics.Canvas(bitmap)
-        canvas.drawColor(android.graphics.Color.WHITE)
-        drawable.setBounds(0, 0, w, h)
-        drawable.draw(canvas)
-
-        val fileName = "QR_UngHo_ThoiTietAmLich.png"
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val resolver = context.contentResolver
-            val values = android.content.ContentValues().apply {
-                put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
-                put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/ThoiTietAmLich")
-                put(MediaStore.Images.Media.IS_PENDING, 1)
-            }
-            val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
-            try {
-                val stream = resolver.openOutputStream(uri) ?: throw java.io.IOException("Không mở được luồng ghi")
-                stream.use { out ->
-                    if (!bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)) {
-                        throw java.io.IOException("Không ghi được ảnh")
-                    }
-                }
-                values.clear()
-                values.put(MediaStore.Images.Media.IS_PENDING, 0)
-                resolver.update(uri, values, null, null)
-            } catch (e: Exception) {
-                resolver.delete(uri, null, null)
-                return false
-            }
-        } else {
-            // Android 9 trở xuống: ghi thẳng vào thư mục Pictures (cần quyền ghi bộ nhớ)
-            val dir = java.io.File(
-                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES),
-                "ThoiTietAmLich"
-            )
-            if (!dir.exists() && !dir.mkdirs()) return false
-            val file = java.io.File(dir, fileName)
-            java.io.FileOutputStream(file).use { out ->
-                bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
-            }
-            android.media.MediaScannerConnection.scanFile(
-                context,
-                arrayOf(file.absolutePath),
-                arrayOf("image/png"),
-                null
-            )
-        }
-        true
-    } catch (e: Exception) {
-        false
-    }
-}
-
-private fun openExternalUrlSafely(context: Context, url: String) {
-    val uri = Uri.parse(url)
-    val intent = Intent(Intent.ACTION_VIEW, uri).apply {
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    }
-    try {
-        context.startActivity(intent)
-    } catch (_: ActivityNotFoundException) {
-        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-        clipboard?.setPrimaryClip(ClipData.newPlainText("Liên kết", url))
-        Toast.makeText(
-            context,
-            "Không mở được trình duyệt. Đã sao chép liên kết vào bộ nhớ tạm.",
-            Toast.LENGTH_SHORT
-        ).show()
     }
 }
 
@@ -6656,7 +6579,6 @@ private fun ConnectionSplash(showSpinner: Boolean) {
         else -> remember(accent) { buildAdaptivePalette(isDark = true, accentColor = accent).screenBrush }
     }
     val titleColor = if (isDark) Color.White else Color(0xFF09090B)
-    val subColor = if (isDark) Color(0xFFA1A1AA) else Color(0xFF52525B)
 
     // Icon thanh trạng thái / thanh điều hướng đổi sáng-tối theo nền màn chờ
     val view = LocalView.current
@@ -6694,7 +6616,7 @@ private fun ConnectionSplash(showSpinner: Boolean) {
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
-                    .size(104.dp)
+                    .size(136.dp)
                     .clip(RoundedCornerShape(24.dp))
             )
             Spacer(Modifier.height(20.dp))
@@ -6703,14 +6625,6 @@ private fun ConnectionSplash(showSpinner: Boolean) {
                 color = titleColor,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.ExtraBold,
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                "by Mr.Wind",
-                color = subColor,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(28.dp))
@@ -10960,7 +10874,7 @@ private fun sendFeedbackViaMail(
     }
 
     val mailUri = Uri.parse(
-        "mailto:${Uri.encode(FEEDBACK_EMAIL)}" +
+        "mailto:" +
             "?subject=${Uri.encode(subject)}" +
             "&body=${Uri.encode(body)}"
     )
@@ -10969,10 +10883,10 @@ private fun sendFeedbackViaMail(
         context.startActivity(Intent.createChooser(intent, "Gửi qua ứng dụng Email"))
     } catch (_: ActivityNotFoundException) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-        clipboard?.setPrimaryClip(ClipData.newPlainText("Phản hồi Thời tiết & Âm lịch", "To: $FEEDBACK_EMAIL\nSubject: $subject\n\n$body"))
+        clipboard?.setPrimaryClip(ClipData.newPlainText("Phản hồi Thời tiết & Âm lịch", "Subject: $subject\n\n$body"))
         Toast.makeText(
             context,
-            "Không tìm thấy app Mail. Đã sao chép nội dung tới $FEEDBACK_EMAIL vào bộ nhớ tạm.",
+            "Không tìm thấy ứng dụng email. Đã sao chép nội dung phản hồi.",
             Toast.LENGTH_LONG
         ).show()
     }
@@ -11444,8 +11358,7 @@ fun ThoiTietAmLichApp() {
     var customLunarEventMonthInput by remember { mutableStateOf("") }
     var customLunarEventLeap by remember { mutableStateOf(false) }
     var customLunarEventError by remember { mutableStateOf<String?>(null) }
-    var showContactPopup by remember { mutableStateOf(false) }
-    var showDonateQrPopup by remember { mutableStateOf(false) }
+    var showAboutPopup by remember { mutableStateOf(false) }
     // Hướng dẫn sử dụng: pop-up chính, pop-up hỏi lần đầu mở app, và cờ "nhảy tới nút ? rồi mở hướng dẫn"
     var showGuidePopup by remember { mutableStateOf(false) }
     var showGuidePrompt by remember { mutableStateOf(false) }
@@ -12052,8 +11965,6 @@ fun ThoiTietAmLichApp() {
 
     val todayBirthdays = remember(birthdays) { BirthdayHelper.getTodayBirthdays(context) }
     var showBirthdayPopup by remember { mutableStateOf(false) }
-    // Pop-up sinh nhật admin Mr.Wind: RIÊNG, tách khỏi pop-up sinh nhật người thân
-    var showAdminPopup by remember { mutableStateOf(false) }
     // Pop-up chúc mừng sinh nhật của CHÍNH người dùng (Cài đặt > Thông tin cá nhân), chỉ hiện 1 lần/ngày
     var showPersonalBirthdayPopup by remember { mutableStateOf(false) }
     var personalBirthdayInfo by remember { mutableStateOf<PersonalInfo?>(null) }
@@ -12294,11 +12205,6 @@ fun ThoiTietAmLichApp() {
                     ) {
                         showBirthdayPopup = true
                     }
-                    if (BirthdayHelper.shouldShowAdminPopupToday(context) &&
-                        !isPopupAckedToday(context, "admin")
-                    ) {
-                        showAdminPopup = true
-                    }
                     triggerPersonalBirthday()
                 }
                 Lifecycle.Event.ON_PAUSE,
@@ -12332,7 +12238,7 @@ fun ThoiTietAmLichApp() {
         isRollingLucky,
         luckyResultPopup,
         showLuckyDisclaimerPopup,
-        showContactPopup,
+        showAboutPopup,
         showGuidePopup,
         showGuidePrompt,
         showDownloadPopup,
@@ -12363,7 +12269,6 @@ fun ThoiTietAmLichApp() {
         pendingBatteryWarningTarget,
         showBirthdayPopup,
         todayBirthdays,
-        showAdminPopup,
         showPersonalBirthdayPopup,
         showMonthDetail,
         showCalendarSync,
@@ -12379,10 +12284,9 @@ fun ThoiTietAmLichApp() {
             isRollingLucky ||
             luckyResultPopup != null ||
             showLuckyDisclaimerPopup ||
-            showContactPopup ||
+            showAboutPopup ||
             showGuidePopup ||
             showGuidePrompt ||
-            showDonateQrPopup ||
             showDownloadPopup ||
             updateInfo != null ||
             isTossingCoin ||
@@ -12407,7 +12311,6 @@ fun ThoiTietAmLichApp() {
             showHistoryClearedPopup ||
             pendingBatteryWarningTarget != null ||
             (showBirthdayPopup && todayBirthdays.isNotEmpty()) ||
-            showAdminPopup ||
             showPersonalBirthdayPopup ||
             showMonthDetail ||
             showCalendarSync ||
@@ -12553,11 +12456,6 @@ fun ThoiTietAmLichApp() {
             !isPopupAckedToday(context, "birthday")
         ) {
             showBirthdayPopup = true
-        }
-        if (BirthdayHelper.shouldShowAdminPopupToday(context) &&
-            !isPopupAckedToday(context, "admin")
-        ) {
-            showAdminPopup = true
         }
         triggerPersonalBirthday()
 
@@ -14544,6 +14442,7 @@ fun ThoiTietAmLichApp() {
                                         BentoTile(ExpandableSection.APP_APPEARANCE_AUDIO, "Giao diện & Nhạc nền", themeLabelsBento.getOrElse(appThemeMode) { "Hệ thống" }, "\uD83C\uDFB6"),
                                         BentoTile(ExpandableSection.LOCATION, "Vị trí", if (autoLocation) "GPS" else "Tùy chọn", "\uD83D\uDCCD"),
                                         BentoTile(ExpandableSection.WEATHER_SOURCE, "Nguồn thời tiết", WeatherModel.fromId(weatherModelId).shortLabel, "\u26C5"),
+                                        BentoTile(ExpandableSection.GGG, "GGG", "Chấm công và ticket", "💼"),
                                         BentoTile(ExpandableSection.PERMISSIONS, "Quyền", "Cho phép", "\uD83D\uDD10"),
                                         BentoTile(ExpandableSection.BACKUP_RESTORE, "Sao lưu & khôi phục", "File", "\uD83D\uDCBE"),
                                         BentoTile(ExpandableSection.BUG_REPORT, "Báo cáo lỗi & đề xuất", "Email", "\uD83D\uDC1E")
@@ -15081,6 +14980,15 @@ fun ThoiTietAmLichApp() {
                         }
                         }
 
+                        if (contentTab == MainTab.SETTINGS && showSub(ExpandableSection.GGG)) {
+                            item(key = "ggg_section") {
+                                CollapsibleSectionCard(
+                                    title = "GGG", accentColor = accentCompose, palette = palette,
+                                    expanded = expandedSection == ExpandableSection.GGG,
+                                    onToggle = { toggleSection(ExpandableSection.GGG) }
+                                ) { GggSettings(palette) }
+                            }
+                        }
                         if (contentTab == MainTab.SETTINGS && showSub(ExpandableSection.WEATHER_SOURCE)) {
                         item(key = "weather_source_section") {
                             CollapsibleSectionCard(
@@ -16877,7 +16785,7 @@ fun ThoiTietAmLichApp() {
                                     onToggle = { toggleSection(ExpandableSection.BUG_REPORT) }
                                 ) {
                                     Text(
-                                        "Chọn loại phản hồi và nhập nội dung để mở trình gửi mail tới $FEEDBACK_EMAIL (kèm thông tin phiên bản & thiết bị).",
+                                        "Nhập phản hồi rồi chọn người nhận trong ứng dụng email. Thư sẽ kèm phiên bản ứng dụng và thông tin thiết bị.",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = palette.textSecondary
                                     )
@@ -17039,12 +16947,12 @@ fun ThoiTietAmLichApp() {
                                     tooltipText = "Kiểm tra cập nhật",
                                     onClick = { showDownloadPopup = true }
                                 )
-                                BottomContactCircleButton(
+                                BottomAboutCircleButton(
                                     palette = palette,
                                     accentColor = accentCompose,
                                     isActive = false, // icon tĩnh (đỡ lag khi cuộn)
                                     tooltipText = "Thông tin",
-                                    onClick = { showContactPopup = true }
+                                    onClick = { showAboutPopup = true }
                                 )
                             }
                         }
@@ -18732,7 +18640,7 @@ fun ThoiTietAmLichApp() {
                                     onClick = {
                                         showGuidePrompt = false
                                         // Nhảy tới hàng nút cuối tab Cài đặt (chỗ có nút ?) rồi mở hướng dẫn
-                                        FEATURE_SEARCH_TARGETS.firstOrNull { it.label == "Thông tin liên hệ" }
+                                        FEATURE_SEARCH_TARGETS.firstOrNull { it.label == "Thông tin ứng dụng" }
                                             ?.let { pendingSearchTarget = it }
                                         guideOpenAfterJump = true
                                     },
@@ -18770,10 +18678,10 @@ fun ThoiTietAmLichApp() {
                     }
                 }
 
-                // Pop-up Thông tin liên hệ
+                // Pop-up Thông tin ứng dụng
                 AnimatedPopupOverlay(
-                    visible = showContactPopup,
-                    onDismiss = { showContactPopup = false },
+                    visible = showAboutPopup,
+                    onDismiss = { showAboutPopup = false },
                     dismissOnBackdropClick = false
                 ) {
                     LiquidGlassPopupSurface(palette = palette) {
@@ -18781,257 +18689,32 @@ fun ThoiTietAmLichApp() {
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier.padding(20.dp)
                         ) {
+                            Image(
+                                painter = painterResource(R.drawable.app_icon),
+                                contentDescription = null,
+                                modifier = Modifier.size(112.dp)
+                            )
                             Text(
-                                text = "Thông tin liên hệ",
-                                style = MaterialTheme.typography.headlineSmall,
+                                text = context.getString(R.string.app_name),
+                                style = MaterialTheme.typography.titleLarge,
                                 color = palette.popupTextPrimary,
                                 fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.Center
                             )
-
-                            Spacer(modifier = Modifier.height(14.dp))
-
+                            Spacer(Modifier.height(8.dp))
                             Text(
-                                text = "Mr.Wind",
-                                fontSize = 30.sp,
-                                lineHeight = 36.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = accentCompose,
-                                textAlign = TextAlign.Center,
-                                maxLines = 1,
-                                softWrap = false,
-                                modifier = Modifier.fillMaxWidth()
+                                text = "Phiên bản ${UpdateHelper.installedVersionName(context)}",
+                                color = palette.popupTextSecondary
                             )
-
-                            Spacer(modifier = Modifier.height(18.dp))
-
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(48.dp)
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .background(palette.liquidGlassBrush)
-                                        .border(1.1.dp, palette.liquidGlassBorder, RoundedCornerShape(16.dp))
-                                        .clickable {
-                                            openExternalUrlSafely(context, CONTACT_FACEBOOK_URL)
-                                        }
-                                        .padding(horizontal = 6.dp)
-                                ) {
-                                    Text(
-                                        text = "Facebook",
-                                        fontSize = 12.sp,
-                                        letterSpacing = (-0.2).sp,
-                                        color = palette.popupTextPrimary,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Clip
-                                    )
-                                }
-
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(48.dp)
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .background(palette.liquidGlassBrush)
-                                        .border(1.1.dp, palette.liquidGlassBorder, RoundedCornerShape(16.dp))
-                                        .clickable {
-                                            openExternalUrlSafely(context, CONTACT_XIAOMI_COMMUNITY_URL)
-                                        }
-                                        .padding(horizontal = 6.dp)
-                                ) {
-                                    Text(
-                                        text = "Xiaomi Community",
-                                        fontSize = 12.sp,
-                                        letterSpacing = (-0.2).sp,
-                                        color = palette.popupTextPrimary,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Clip
-                                    )
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(12.dp))
-
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .background(palette.liquidGlassBrush)
-                                    .border(1.1.dp, palette.liquidGlassBorder, RoundedCornerShape(16.dp))
-                                    .clickable {
-                                        showContactPopup = false
-                                        showDonateQrPopup = true
-                                    }
-                                    .padding(horizontal = 14.dp, vertical = 14.dp)
-                            ) {
-                                Text(
-                                    text = CONTACT_DONATE_MBBANK_TEXT,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = palette.popupTextPrimary,
-                                    fontWeight = FontWeight.SemiBold,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(18.dp))
-
+                            Text(
+                                text = "GGG DF1",
+                                fontWeight = FontWeight.SemiBold,
+                                color = palette.popupTextPrimary
+                            )
+                            Spacer(Modifier.height(20.dp))
                             GlassPopupFilledButton(
                                 palette = palette,
-                                onClick = { showContactPopup = false },
-                                cornerRadius = 16.dp,
-                                containerColor = accentCompose,
-                                contentColor = palette.onAccentText,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(48.dp)
-                            ) {
-                                Text(
-                                    text = "Ok",
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Pop-up mã QR & thông tin chuyển khoản khi bấm vào mục ủng hộ
-                AnimatedPopupOverlay(
-                    visible = showDonateQrPopup,
-                    onDismiss = { showDonateQrPopup = false },
-                    dismissOnBackdropClick = false
-                ) {
-                    LiquidGlassPopupSurface(palette = palette) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.padding(22.dp)
-                        ) {
-                            Text(
-                                text = "Ủng hộ qua mã QR",
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = palette.popupTextPrimary,
-                                fontWeight = FontWeight.Bold,
-                                textAlign = TextAlign.Center
-                            )
-
-                            Spacer(modifier = Modifier.height(16.dp))
-
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .size(210.dp)
-                                    .clip(RoundedCornerShape(20.dp))
-                                    .background(Color.White)
-                                    .border(1.5.dp, accentCompose.copy(alpha = 0.55f), RoundedCornerShape(20.dp))
-                                    .padding(10.dp)
-                            ) {
-                                Image(
-                                    painter = painterResource(id = R.drawable.donate_qr),
-                                    contentDescription = "Mã QR chuyển khoản MBBank",
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(14.dp))
-
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .background(palette.liquidGlassBrush)
-                                    .border(1.1.dp, palette.liquidGlassBorder, RoundedCornerShape(16.dp))
-                                    .padding(horizontal = 14.dp, vertical = 14.dp)
-                            ) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text(
-                                        text = "NGUYEN PHUOC DUY",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = palette.popupTextPrimary,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        textAlign = TextAlign.Center
-                                    )
-                                    Text(
-                                        text = "3231121997",
-                                        style = MaterialTheme.typography.titleLarge,
-                                        color = accentCompose,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        textAlign = TextAlign.Center
-                                    )
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                    GlassPopupOutlinedButton(
-                                        palette = palette,
-                                        accentColor = accentCompose,
-                                        onClick = {
-                                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                            clipboard?.setPrimaryClip(ClipData.newPlainText("Số tài khoản MBBank", "3231121997"))
-                                            Toast.makeText(
-                                                context,
-                                                "Đã sao chép số tài khoản 3231121997",
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                        },
-                                        cornerRadius = 12.dp) {
-                                        Text(
-                                            text = "Sao chép STK",
-                                            color = palette.popupTextPrimary,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                    // Nút nhỏ: tải ảnh mã QR về máy
-                                    GlassPopupOutlinedButton(
-                                        palette = palette,
-                                        accentColor = accentCompose,
-                                        onClick = {
-                                            scope.launch {
-                                                val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                                    saveDonateQrToGallery(context)
-                                                }
-                                                Toast.makeText(
-                                                    context,
-                                                    if (ok) "Đã lưu mã QR vào thư viện ảnh" else "Không lưu được mã QR, vui lòng thử lại",
-                                                    Toast.LENGTH_SHORT
-                                                ).show()
-                                            }
-                                        },
-                                        cornerRadius = 12.dp,
-                                        contentPadding = PaddingValues(0.dp),
-                                        modifier = Modifier.size(width = 46.dp, height = 40.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Download,
-                                            contentDescription = "Tải mã QR về máy",
-                                            tint = accentCompose,
-                                            modifier = Modifier.size(22.dp)
-                                        )
-                                    }
-                                    }
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(18.dp))
-
-                            GlassPopupFilledButton(
-                                palette = palette,
-                                onClick = { showDonateQrPopup = false },
+                                onClick = { showAboutPopup = false },
                                 cornerRadius = 16.dp,
                                 containerColor = accentCompose,
                                 contentColor = palette.onAccentText,
@@ -21368,7 +21051,7 @@ fun ThoiTietAmLichApp() {
                 // Chỉ đóng bằng nút OK (hoặc Back), không có nút X.
                 AnimatedPopupOverlay(
                     visible = showPersonalBirthdayPopup && personalBirthdayInfo != null &&
-                        !(showBirthdayPopup && todayBirthdays.isNotEmpty()) && !showAdminPopup,
+                        !(showBirthdayPopup && todayBirthdays.isNotEmpty()),
                     onDismiss = {
                         PersonalInfoHelper.cancelNotification(context)
                         showPersonalBirthdayPopup = false
@@ -21386,119 +21069,6 @@ fun ThoiTietAmLichApp() {
                                 showPersonalBirthdayPopup = false
                             }
                         )
-                    }
-                }
-
-                // Pop-up RIÊNG sinh nhật admin Mr.Wind (31/12). Nếu cùng lúc có pop-up sinh nhật người thân
-                // thì hiện sau khi người dùng đóng pop-up đó, để hai pop-up không đè lên nhau.
-                AnimatedPopupOverlay(
-                    visible = showAdminPopup && !(showBirthdayPopup && todayBirthdays.isNotEmpty()),
-                    onDismiss = { showAdminPopup = false },
-                    dismissOnBackdropClick = true
-                ) {
-                    LiquidGlassPopupSurface(palette = palette) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.padding(22.dp)
-                        ) {
-                            Row(
-                                horizontalArrangement = Arrangement.End,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                IconButton(
-                                    onClick = { showAdminPopup = false },
-                                    modifier = Modifier.size(32.dp)
-                                ) {
-                                    Icon(
-                                        Icons.Default.Close,
-                                        contentDescription = "Đóng",
-                                        tint = palette.popupTextSecondary
-                                    )
-                                }
-                            }
-
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .size(64.dp)
-                                    .clip(CircleShape)
-                                    .background(accentCompose.copy(alpha = 0.16f))
-                                    .border(1.5.dp, accentCompose.copy(alpha = 0.55f), CircleShape)
-                            ) {
-                                Icon(
-                                    Icons.Default.Cake,
-                                    contentDescription = null,
-                                    tint = accentCompose,
-                                    modifier = Modifier.size(32.dp)
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(14.dp))
-
-                            Text(
-                                "Chúc mừng sinh nhật!",
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = palette.popupTextPrimary,
-                                fontWeight = FontWeight.Bold,
-                                textAlign = TextAlign.Center
-                            )
-
-                            Spacer(modifier = Modifier.height(6.dp))
-
-                            Surface(
-                                shape = RoundedCornerShape(999.dp),
-                                color = accentCompose.copy(alpha = 0.18f)
-                            ) {
-                                Text(
-                                    solarToday,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = accentCompose,
-                                    fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(14.dp))
-
-                            GlassInputCard(
-                                palette = palette,
-                                accentColor = accentCompose,
-                                cornerRadius = 16.dp,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    BirthdayHelper.ADMIN_BIRTHDAY_MESSAGE,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = palette.popupTextPrimary,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(18.dp))
-
-                            GlassPopupFilledButton(
-                                palette = palette,
-                                onClick = {
-                                    BirthdayHelper.markAdminPopupShownToday(context)
-                                    ackPopupToday(context, "admin")
-                                    BirthdayHelper.cancelReminderNotification(context, "admin")
-                                    showAdminPopup = false
-                                },
-                                cornerRadius = 16.dp,
-                                containerColor = accentCompose,
-                                contentColor = palette.onAccentText,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(48.dp)
-                            ) {
-                                Text(
-                                    "Tuyệt vời!",
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
                     }
                 }
 

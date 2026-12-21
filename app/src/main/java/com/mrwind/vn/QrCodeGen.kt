@@ -1,20 +1,9 @@
 package com.mrwind.vn
 
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.RectF
-import android.graphics.Typeface
-
 /**
  * Bộ tạo mã QR tối giản (chế độ byte, mức sửa lỗi M, phiên bản 1-10) - không cần thư viện ngoài.
- * Kèm hàm vẽ mã QR "Quét để tải app" vào góc dưới bên phải của mọi thẻ ảnh chia sẻ / tải về.
  */
 object QrCodeGen {
-
-    /** Liên kết tải app được mã hoá trong QR. */
-    const val DOWNLOAD_URL = "https://github.com/duynghiduc2000-vn/thoi-tiet-am-lich/releases"
 
     // ---------------------------------------------------------------------
     //  BẢNG THÔNG SỐ (mức sửa lỗi M)
@@ -356,90 +345,5 @@ object QrCodeGen {
             }
         }
         return best!!
-    }
-
-    // ---------------------------------------------------------------------
-    //  VẼ QR VÀO GÓC DƯỚI BÊN PHẢI CỦA THẺ
-    // ---------------------------------------------------------------------
-
-    private val qrMatrix: Array<BooleanArray>? by lazy {
-        try {
-            encode(DOWNLOAD_URL)
-        } catch (e: Exception) {
-            null
-        }
-    }
-
-    /**
-     * Vẽ khung trắng bo góc chứa mã QR tải app + dòng "Quét để tải app" ở góc dưới bên phải.
-     * Khung rộng ~172px, cao ~190px, cách mép phải 40px và mép dưới 36px (thẻ 1080x1350).
-     * Nội dung thẻ cần kết thúc phía trên y = [canvasH] - 36 - 190 - ~14 để không bị đè.
-     */
-    /**
-     * @param scale 1f = kích thước chuẩn (ô QR 4px). Thẻ có nhiều nội dung có thể truyền 0.75f
-     * (ô QR 3px, vẫn quét được) để chừa thêm chỗ cho nội dung.
-     */
-    fun drawDownloadQr(canvas: Canvas, canvasW: Int, canvasH: Int, scale: Float = 1f) {
-        val matrix = qrMatrix ?: return
-        val n = matrix.size
-        val module = 4f * scale
-        val qrSize = n * module
-        val pad = 12f * scale
-        val captionArea = 30f * scale
-        val panelW = qrSize + pad * 2
-        val panelH = pad + qrSize + captionArea
-
-        val left = canvasW - 40f - panelW
-        val top = canvasH - 36f - panelH
-        val panel = RectF(left, top, left + panelW, top + panelH)
-
-        // khung trắng + viền mờ nhẹ
-        canvas.drawRoundRect(
-            panel, 20f * scale, 20f * scale,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-        )
-        canvas.drawRoundRect(
-            panel, 20f * scale, 20f * scale,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.BLACK
-                alpha = 35
-                style = Paint.Style.STROKE
-                strokeWidth = 1.5f
-            }
-        )
-
-        // các ô tối của QR (tắt khử răng cưa để mép ô sắc nét, dễ quét)
-        val qrLeft = left + pad
-        val qrTop = top + pad
-        val path = Path()
-        for (r in 0 until n) {
-            for (c in 0 until n) {
-                if (matrix[r][c]) {
-                    val x = qrLeft + c * module
-                    val y = qrTop + r * module
-                    path.addRect(x, y, x + module, y + module, Path.Direction.CW)
-                }
-            }
-        }
-        canvas.drawPath(
-            path,
-            Paint().apply {
-                isAntiAlias = false
-                color = 0xFF111111.toInt()
-                style = Paint.Style.FILL
-            }
-        )
-
-        // dòng chú thích dưới QR
-        val caption = "Quét để tải app"
-        val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xFF3A3A3A.toInt()
-            textSize = 20f * scale
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            textAlign = Paint.Align.CENTER
-        }
-        val minCaptionSize = 12f * scale
-        while (tp.measureText(caption) > panelW - 16f * scale && tp.textSize > minCaptionSize) tp.textSize -= 1f
-        canvas.drawText(caption, left + panelW / 2f, qrTop + qrSize + 21f * scale, tp)
     }
 }

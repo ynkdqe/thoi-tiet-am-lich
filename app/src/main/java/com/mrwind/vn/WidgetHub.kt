@@ -11,7 +11,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * Phần DÙNG CHUNG cho mọi kiểu widget, tách ra từ WeatherLunarWidget cũ (widget Mr.Wind đã bị xóa).
+ * Phần DÙNG CHUNG cho mọi kiểu widget, tách ra từ WeatherLunarWidget cũ (widget Kính trong đã bị xóa).
  * Giữ nguyên tên hàm updateAllWidgets nên các chỗ gọi cũ chỉ đổi tên lớp.
  */
 object WidgetHub {

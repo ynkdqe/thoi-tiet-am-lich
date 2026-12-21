@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Kiểu "Mr.Wind" (4x2): nền kính trong (bg_w_glass_soft, giống Đồng hồ 2 / Aurora).
+<!-- Kiểu "Kính trong" (4x2): nền kính trong (bg_w_glass_soft, giống Đồng hồ 2 / Aurora).
      Cột trái: chip âm lịch (kính + nhuộm / viền màu chủ đề) - ngày dương - giờ serif đậm.
      Cột phải (w_weather_block, chạm để cập nhật): chip nhiệt độ (chữ màu chủ đề) - địa điểm - mô tả - ẩm / gió - cao / thấp.
      Hàng dưới: chip kính dự báo 7 ngày. Id chung: w_root, w_clock, w_weather_block.

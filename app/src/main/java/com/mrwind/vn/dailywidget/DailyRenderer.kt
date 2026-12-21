@@ -10,6 +10,8 @@ import com.mrwind.vn.StyleRenderer
 import com.mrwind.vn.WidgetSnapshot
 import com.mrwind.vn.AppPrefs
 import com.mrwind.vn.Market
+import com.mrwind.vn.dailywidget.data.DailyData
+import com.mrwind.vn.dailywidget.data.attendanceDay
 import com.mrwind.vn.dailywidget.data.forDailyWidget
 import com.mrwind.vn.dailywidget.data.sellingRates
 import com.mrwind.vn.dailywidget.data.sjcGold
@@ -47,7 +49,15 @@ object DailyRenderer : StyleRenderer {
 
     private fun display(context: Context, views: RemoteViews) = with(views) {
         val today = dailyDate()
-        val data = DailyCache(context).read()
+        val snapshot = runCatching { NdaStore.read(context) }.getOrNull()
+        val data = snapshot?.data ?: DailyData()
+        fun missing(source: String) = when {
+            snapshot == null -> "Kiểm tra cài đặt GGG"
+            snapshot.config == null -> "Cấu hình GGG trong Cài đặt"
+            data.errors.values.any { it == 401 || it == 403 } -> "Kiểm tra quyền truy cập"
+            source in data.errors -> "Chưa cập nhật được"
+            else -> "Chưa có dữ liệu"
+        }
         val unknown = context.getString(R.string.daily_unavailable)
         fun label(text: String, stale: Boolean): String =
             if (stale) context.getString(R.string.daily_cached, text) else text
@@ -88,24 +98,32 @@ object DailyRenderer : StyleRenderer {
         setTextViewText(R.id.daily_world_sell, world?.sell ?: "—")
         setTextViewText(R.id.daily_gold_title, label(context.getString(R.string.daily_gold),
             board != null && Market.GOLD.isStale(context)))
-        val attendance = data.attendance?.takeIf { data.attendanceDay == today.toString() }
+        val attendance = data.attendance?.takeIf { data.attendanceDay == attendanceDay() }
         setTextViewText(R.id.daily_attendance, attendance?.let {
-            context.getString(R.string.daily_hours, it.checkIn ?: "--:--", it.checkOut ?: "--:--")
-        } ?: unknown)
+            when {
+                it.hasHours -> context.getString(R.string.daily_hours, it.checkIn ?: "--:--", it.checkOut ?: "--:--")
+                it.detail != null -> it.detail
+                it.status.isNotBlank() -> context.getString(R.string.daily_no_punch)
+                else -> context.getString(R.string.daily_no_attendance)
+            }
+        } ?: missing("attendance"))
         val late = attendance?.late == true
         setTextViewText(if (late) R.id.daily_late_badge else R.id.daily_attendance_badge, attendance?.status)
         setViewVisibility(R.id.daily_late_badge, if (late) View.VISIBLE else View.GONE)
-        setViewVisibility(R.id.daily_attendance_badge, if (attendance != null && !late) View.VISIBLE else View.GONE)
+        setViewVisibility(R.id.daily_attendance_badge, if (!attendance?.status.isNullOrBlank() && !late) View.VISIBLE else View.GONE)
 
         val tickets = data.tickets
-        setTextViewText(R.id.daily_tickets, tickets?.let { context.getString(R.string.daily_open, it.openCount) } ?: unknown)
+        setTextViewText(R.id.daily_tickets, tickets?.let { context.getString(R.string.daily_open, it.openCount) } ?: missing("tickets"))
         val badge = tickets?.takeIf { it.openCount > 0 }?.let {
             listOfNotNull(it.ticketId, it.title).joinToString(" ").trim()
         }
         setTextViewText(R.id.daily_tickets_badge, badge)
         setViewVisibility(R.id.daily_tickets_badge, if (badge.isNullOrBlank()) View.GONE else View.VISIBLE)
         setTextViewText(R.id.daily_rates_title, label(context.getString(R.string.daily_rates), rates != null && Market.RATES.isStale(context)))
-        setTextViewText(R.id.daily_attendance_title, label(context.getString(R.string.daily_attendance), attendance != null && "attendance" in data.stale))
+        // Keep recorded punches visible even when a holiday or leave applies.
+        val title = attendance?.detail?.takeIf { attendance.hasHours }
+            ?: context.getString(R.string.daily_attendance)
+        setTextViewText(R.id.daily_attendance_title, label(title, attendance != null && "attendance" in data.stale))
         setTextViewText(R.id.daily_tickets_title, label(context.getString(R.string.daily_tickets), tickets != null && "tickets" in data.stale))
         setContentDescription(R.id.daily_header, listOfNotNull(
             weather?.city, weather?.let { "${it.temperatureC}°C" }, today.toString(),

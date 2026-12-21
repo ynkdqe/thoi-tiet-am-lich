@@ -847,7 +847,7 @@ internal object MbtiCardRenderer {
         layout.draw(c)
         c.restore()
 
-        // Các thanh phần trăm: nội dung phải kết thúc trước y ≈ 1100 để chừa chỗ cho mã QR ở góc dưới bên phải
+        // Chừa khoảng trống cho chân trang bên dưới các thanh phần trăm.
         var y = 440f + layout.height + 60f
         val step = ((1090f - y - 72f) / 3f).coerceIn(112f, 140f)
         val left = 100f
@@ -884,12 +884,8 @@ internal object MbtiCardRenderer {
         val noteP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 28f; color = sub; textAlign = Paint.Align.CENTER }
         val note = TextUtils.ellipsize("Gói ${r.count} câu · Chỉ mang tính giải trí", noteP, 620f, TextUtils.TruncateAt.END).toString()
         c.drawText(note, W / 2f, 1235f, noteP)
-        // Chân trang giống các thẻ khác: tên app, "by Mr.Wind" và mã QR tải app ở góc dưới bên phải
         val nameP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 30f; color = sub; textAlign = Paint.Align.CENTER }
-        val byP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 24f; color = sub; textAlign = Paint.Align.CENTER }
         c.drawText(TextUtils.ellipsize(appName, nameP, 620f, TextUtils.TruncateAt.END).toString(), W / 2f, 1292f, nameP)
-        c.drawText("by Mr.Wind", W / 2f, 1328f, byP)
-        QrCodeGen.drawDownloadQr(c, W, H, 0.75f)
         return bmp
     }
 }

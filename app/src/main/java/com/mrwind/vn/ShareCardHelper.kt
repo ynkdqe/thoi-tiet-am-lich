@@ -412,13 +412,10 @@ object ShareCardHelper {
     }
 
     /**
-     * Chân trang chung của mọi thẻ chia sẻ: tên app + dòng "by Mr.Wind" căn giữa,
-     * và mã QR tải app ở góc dưới bên phải (khung ~172x190px, nội dung thẻ phải kết thúc trước y ≈ 1110).
+     * Chân trang chung của thẻ chia sẻ.
      */
-    private fun drawFooter(canvas: Canvas, appName: String, qrScale: Float = 1f) {
+    private fun drawFooter(canvas: Canvas, appName: String) {
         drawCentered(canvas, appName, 1292f, paint(30f, alpha = 170), maxWidth = 620f)
-        drawCentered(canvas, "by Mr.Wind", 1328f, paint(24f, alpha = 140), maxWidth = 620f)
-        QrCodeGen.drawDownloadQr(canvas, W, H, qrScale)
     }
 
     // ---------------------------------------------------------------------
@@ -1273,8 +1270,6 @@ object ShareCardHelper {
             "Thời tiết và Âm lịch"
         }
         drawCentered(canvas, appName, 1292f, diaryPaint(30f, false, 170, ink, dark), maxWidth = 620f)
-        drawCentered(canvas, "by Mr.Wind", 1328f, diaryPaint(24f, false, 140, ink, dark), maxWidth = 620f)
-        QrCodeGen.drawDownloadQr(canvas, W, H, 1f)
         return bmp
     }
 
@@ -1432,7 +1427,7 @@ object ShareCardHelper {
         drawDecor(canvas, listOf(0, 2, 4, 12).random(rnd), rnd, theme)
 
         val areaTop = 60f
-        // Vùng nội dung kết thúc ở y=1100, chừa chỗ cho chân trang (tên app + by Mr.Wind) và mã QR
+        // Chừa chỗ cho tên ứng dụng ở chân trang.
         val areaH = 1040f
         var s = 1f
         var blocks: List<XamBlock>
@@ -1701,7 +1696,6 @@ object ShareCardHelper {
 
     /**
      * Vẽ thẻ ảnh Tử vi / Can chi (1080x1350). Nền (màu + hiệu ứng) do app tự chọn theo [seed].
-     * Thẻ nhiều nội dung nên mã QR được thu nhỏ (0.75) để chừa chỗ; nội dung kết thúc trước y ≈ 1160.
      * Nên gọi ở luồng nền.
      */
     fun renderTuVi(context: Context, data: TuViCardData, seed: Int = Random.nextInt()): Bitmap {
@@ -1734,7 +1728,7 @@ object ShareCardHelper {
         } catch (_: Exception) {
             "Thời tiết và Âm lịch"
         }
-        drawFooter(canvas, appName, qrScale = 0.75f)
+        drawFooter(canvas, appName)
         return bmp
     }
 
@@ -1862,7 +1856,7 @@ object ShareCardHelper {
         } catch (_: Exception) {
             "Thời tiết và Âm lịch"
         }
-        drawFooter(canvas, appName, qrScale = 0.75f)
+        drawFooter(canvas, appName)
         return bmp
     }
 
@@ -2074,7 +2068,7 @@ object ShareCardHelper {
         } catch (_: Exception) {
             "Thời tiết và Âm lịch"
         }
-        drawFooter(canvas, appName, qrScale = 0.75f)
+        drawFooter(canvas, appName)
         return bmp
     }
 
@@ -2225,7 +2219,7 @@ object ShareCardHelper {
         } catch (_: Exception) {
             "Thời tiết và Âm lịch"
         }
-        drawFooter(canvas, appName, qrScale = 0.75f)
+        drawFooter(canvas, appName)
         return bmp
     }
 
@@ -2711,7 +2705,7 @@ object ShareCardHelper {
         return blocks
     }
 
-    /** Vẽ thẻ ảnh Tarot hôm nay (1080x1350). Mã QR thu nhỏ (0.75) vì thẻ nhiều nội dung. Nên gọi ở luồng nền. */
+    /** Vẽ thẻ ảnh Tarot hôm nay (1080x1350). Nên gọi ở luồng nền. */
     fun renderTarot(context: Context, data: TarotShareData, seed: Int = Random.nextInt()): Bitmap {
         val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
@@ -2743,7 +2737,7 @@ object ShareCardHelper {
         } catch (_: Exception) {
             "Thời tiết và Âm lịch"
         }
-        drawFooter(canvas, appName, qrScale = 0.75f)
+        drawFooter(canvas, appName)
         return bmp
     }
 

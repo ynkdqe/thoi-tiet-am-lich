@@ -5,7 +5,11 @@ import okhttp3.MediaType.Companion.toMediaType
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.http.GET
-import retrofit2.http.HeaderMap
+import retrofit2.http.Header
+import retrofit2.http.Query
+import okhttp3.OkHttpClient
+import kotlinx.serialization.Serializable
+import java.util.concurrent.TimeUnit
 
 interface WeatherService {
     @GET("weather/current")
@@ -17,36 +21,64 @@ interface ExchangeRateService {
     suspend fun latest(): ExchangeRateData
 }
 
-interface AttendanceService {
-    @GET("attendance/today")
-    suspend fun today(@HeaderMap headers: Map<String, String>): AttendanceData
+internal interface AttendanceService {
+    @GET("api/widgets/attendance")
+    suspend fun today(
+        @Header("X-Api-Key") key: String,
+        @Query("tenant") tenant: String,
+        @Query("username") username: String,
+        @Query("date") day: String
+    ): AttendanceResponse
 }
 
-interface WorkTicketService {
-    @GET("tickets/summary")
-    suspend fun summary(@HeaderMap headers: Map<String, String>): WorkTicketData
+internal interface WorkTicketService {
+    @GET("api/widgets/tickets/pending?skipCount=0&maxResultCount=1")
+    suspend fun pending(
+        @Header("X-Api-Key") key: String,
+        @Query("tenant") tenant: String,
+        @Query("username") username: String
+    ): TicketPage
 }
 
 internal val dailyJson = Json { ignoreUnknownKeys = true }
 
-internal object InternalApis {
-    // BASE_URL riêng cho từng hệ thống. Thay bằng địa chỉ HTTPS kết thúc bằng /.
-    const val ATTENDANCE_BASE_URL = "https://attendance.invalid/"
-    const val TICKETS_BASE_URL = "https://tickets.invalid/"
+internal enum class NdaEnvironment(val url: String) {
+    Production("https://api.anhnd.me/"),
+    Dev("https://api-dev.anhnd.me/")
+}
 
-    fun client(baseUrl: String): Retrofit = Retrofit.Builder()
-        .baseUrl(baseUrl)
-        .addConverterFactory(dailyJson.asConverterFactory("application/json".toMediaType()))
-        .build()
-
-    // Authorization Header / API Key lấy từ phiên đăng nhập khi gọi, không lưu trong widget.
-    fun attendance(token: () -> String): AttendanceRepository {
-        val api = client(ATTENDANCE_BASE_URL).create(AttendanceService::class.java)
-        return AttendanceRepository { api.today(mapOf("Authorization" to "Bearer ${token()}")) }
+@Serializable
+internal class NdaConfig(val environment: NdaEnvironment, val tenant: String, val username: String, val key: String) {
+    init {
+        require(tenant.isNotBlank() && username.isNotBlank())
+        require(validKey(key))
     }
 
-    fun tickets(apiKey: () -> String): WorkTicketRepository {
-        val api = client(TICKETS_BASE_URL).create(WorkTicketService::class.java)
-        return WorkTicketRepository { api.summary(mapOf("X-API-Key" to apiKey())) }
+    companion object {
+        fun validKey(value: String) = value.length in 32..512 && value.all { it in ' '..'~' } && value == value.trim()
+    }
+}
+
+internal object InternalApis {
+    val client = OkHttpClient.Builder()
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .callTimeout(20, TimeUnit.SECONDS)
+        .build()
+
+    fun repositories(config: NdaConfig, day: String, http: OkHttpClient = client): DailyRepositories {
+        val api = Retrofit.Builder()
+            .baseUrl(config.environment.url)
+            .client(http)
+            .addConverterFactory(dailyJson.asConverterFactory("application/json".toMediaType()))
+            .build()
+        val attendance = api.create(AttendanceService::class.java)
+        val tickets = api.create(WorkTicketService::class.java)
+        return with(config) {
+            DailyRepositories(
+                AttendanceRepository { attendance.today(key, tenant, username, day).display(day) },
+                WorkTicketRepository { tickets.pending(key, tenant, username).display() }
+            )
+        }
     }
 }

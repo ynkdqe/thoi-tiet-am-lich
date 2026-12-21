@@ -415,9 +415,6 @@ object BadgeShareCard {
             "Thời tiết và Âm lịch"
         }
         canvas.drawText(appName, W / 2f, 1302f, text(28f, alpha = 160))
-        canvas.drawText("by Mr.Wind", W / 2f, 1334f, text(22f, alpha = 130))
-        // Mã QR tải app ở góc dưới bên phải
-        QrCodeGen.drawDownloadQr(canvas, W, H)
         return bmp
     }
 

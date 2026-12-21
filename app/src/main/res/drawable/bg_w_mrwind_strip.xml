@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Chip dự báo 7 ngày của widget Mr.Wind: kính trắng mỏng + viền sáng mảnh, theo ảnh mẫu.
+<!-- Chip dự báo 7 ngày của widget Kính trong: kính trắng mỏng + viền sáng mảnh, theo ảnh mẫu.
      Đậm / nhạt hơn: sửa alpha #26 / #12. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <gradient

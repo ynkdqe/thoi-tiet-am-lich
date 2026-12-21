@@ -16,7 +16,7 @@ import com.mrwind.vn.dailywidget.DailyWidget
  *
  * Thêm kiểu mới = 1 dòng ở đây + 1 renderer + 1 layout + 1 xml info + 1 <receiver> trong Manifest.
  *
- * Mọi kiểu đều là "kiểu cố định": chỉ chọn và ghim (widget Mr.Wind có tùy chỉnh riêng đã được xóa).
+ * Mọi kiểu đều là "kiểu cố định": chỉ chọn và ghim (widget Kính trong có tùy chỉnh riêng đã được xóa).
  */
 enum class WidgetStyle(
     val title: String,
@@ -56,7 +56,7 @@ enum class WidgetStyle(
     PINE("Rừng thông", "Nền xanh thông, cây thông sao vàng và đèn, hạt tuyết, câu châm ngôn ngắn", PineWidget::class.java, 250),
     SNOWMAN("Người tuyết", "Người tuyết và chồng quà, tuyết rơi, vầng đèn tỏa, kính nhấn màu chủ đề", SnowmanWidget::class.java, 176),
     QR_CODE("Mã QR", "Mã QR ngân hàng và thông tin tài khoản lấy từ Thông tin cá nhân", QrCodeWidget::class.java, 176),
-    MR_WIND("Mr.Wind", "Kính trong 4x2: giờ serif đậm, chip âm lịch và nhiệt độ theo màu chủ đề, 7 ngày", MrWindWidget::class.java, 176),
+    MR_WIND("Kính trong", "Kính trong 4x2: giờ serif đậm, chip âm lịch và nhiệt độ theo màu chủ đề, 7 ngày", MrWindWidget::class.java, 176),
     HPBD("HPBD", "Kính 4x2: ngày sinh nhật chúc mừng theo Thông tin cá nhân, ngày thường là câu Daily Quote, đếm ngược sinh nhật", HpbdWidget::class.java, 176),
     CAL_4X1("4x1", "Lịch 4x1: 7 chip kính CN → T.7, chip hôm nay đậm hơn, thứ, ngày dương, ngày âm (mùng 1 / rằm màu vàng)", Cal4x1Widget::class.java, 76),
     CAL_4X1_TT("4x1 TT", "4x1 TT: dự báo thời tiết 7 ngày từ hôm nay: thứ, icon, nhiệt độ cao / thấp, % mưa; chip hôm nay đậm hơn", Cal4x1TtWidget::class.java, 76),
@@ -67,7 +67,7 @@ enum class WidgetStyle(
     DATE_2X1("Ngày tháng 2x1", "Ngày tháng 2x1: ngày dương ở trên, ngày âm màu chủ đề ở dưới", Date2x1Widget::class.java, 76),
     GOLD_DAY("Ngày vàng", "Thời tiết, âm lịch và giá vàng 4x3. Vuốt dọc bảng giá để xem thêm, chạm ↻ để cập nhật vàng.", GoldDayWidget::class.java, 250),
     GOLD_DAY_4X2("Ngày vàng 4x2", "Thời tiết, âm lịch và giá vàng gọn trong hai hàng. Vuốt dọc để xem thêm giá.", GoldDayCompactWidget::class.java, 158),
-    DAILY("Nhịp ngày 4x2", "Thời tiết, lịch âm, tỉ giá, vàng SJC và vàng thế giới. Chấm công và ticket dùng dữ liệu mẫu. Chạm thẻ để chuyển trang.", DailyWidget::class.java, 158);
+    DAILY("GGG", "Thời tiết, lịch âm, tỉ giá, vàng SJC và vàng thế giới. Chấm công và ticket dùng dữ liệu mẫu. Chạm thẻ để chuyển trang.", DailyWidget::class.java, 158);
 
     /** Bộ vẽ của từng kiểu. */
     val renderer: StyleRenderer

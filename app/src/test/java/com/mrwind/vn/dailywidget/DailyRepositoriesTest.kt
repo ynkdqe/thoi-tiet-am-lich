@@ -12,6 +12,10 @@ import java.io.IOException
 
 class DailyRepositoriesTest {
     private val day = "2026-12-21"
+    private val dailyRepositories = DailyRepositories(
+        AttendanceRepository { AttendanceData("08:25", null, "Đúng giờ", false) },
+        WorkTicketRepository { WorkTicketData(3, "#104", "Tích hợp API") }
+    )
     private val offline = DailyRepositories(
         AttendanceRepository { throw IOException() },
         WorkTicketRepository { throw IOException() }
@@ -38,7 +42,7 @@ class DailyRepositoriesTest {
     @Test fun oldMocksAreIgnoredWhenRestoringInternalData() {
         val old = """{"weather":{"temperatureC":24},"rates":{"usd":25450},"tickets":{"openCount":3,"ticketId":"#104","title":"API"}}"""
         val restored = dailyJson.decodeFromString<DailyData>(old)
-        assertEquals(3, restored.tickets?.openCount)
+        assertEquals(3L, restored.tickets?.openCount)
         assertFalse(dailyJson.encodeToString(restored).contains("25450"))
     }
 

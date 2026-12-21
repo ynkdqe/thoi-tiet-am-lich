@@ -12,7 +12,7 @@ import java.util.Locale
 import java.util.TimeZone
 
 // =====================================================================================
-// Kiểu "Mr.Wind" (khung 4x2): nền kính trong như ảnh mẫu.
+// Kiểu "Kính trong" (khung 4x2): nền kính trong như ảnh mẫu.
 //   - Chip âm lịch "30/10 ÂL · Bính Thìn": kính + nhuộm / viền / chữ theo màu chủ đề.
 //   - Chip nhiệt độ "32°C": kính, chữ nhiệt độ theo màu chủ đề (cao / thấp cũng theo màu chủ đề).
 //   - Địa điểm chỉ lấy phần trước dấu phẩy đầu tiên.

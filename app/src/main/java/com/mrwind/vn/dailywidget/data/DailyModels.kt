@@ -9,20 +9,25 @@ data class WeatherData(val temperatureC: Int, val city: String, val weatherCode:
 data class ExchangeRateData(val usd: Double?, val eur: Double?)
 
 @Serializable
-data class AttendanceData(val checkIn: String?, val checkOut: String?, val status: String, val late: Boolean)
+data class AttendanceData(
+    val checkIn: String?,
+    val checkOut: String?,
+    val status: String,
+    val late: Boolean,
+    val detail: String? = null
+) {
+    val hasHours get() = checkIn != null || checkOut != null
+}
 
 @Serializable
-data class WorkTicketData(val openCount: Int, val ticketId: String?, val title: String?)
+data class WorkTicketData(val openCount: Long, val ticketId: String?, val title: String?)
 
 @Serializable
 data class DailyData(
     val attendance: AttendanceData? = null,
     val tickets: WorkTicketData? = null,
     val attendanceDay: String? = null,
-    val stale: Set<String> = emptySet()
-)
-
-object Samples {
-    val attendance = AttendanceData("08:25", null, "Đúng giờ", false)
-    val tickets = WorkTicketData(3, "#104", "Tích hợp API")
+    val errors: Map<String, Int> = emptyMap()
+) {
+    val stale get() = errors.keys
 }
