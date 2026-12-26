@@ -43,6 +43,17 @@ final class DashboardTests: XCTestCase {
         XCTAssertEqual(board.line(.tickets, at: now, ticket: 1).badge, "#2")
     }
 
+    func testPublicRequestsExcludeAccountsAndRequireLocationForAir() {
+        XCTAssertNil(Panel.air.publicURL(location: nil))
+        XCTAssertNil(Panel.air.publicURL(location: ""))
+        for panel in [Panel.attendance, .tickets] {
+            XCTAssertNil(panel.publicURL(location: nil))
+        }
+        for panel in [Panel.gold, .fuel, .rates] {
+            XCTAssertEqual(panel.publicURL(location: nil)?.scheme, "https")
+        }
+    }
+
     func testPublicFeedsAndOldPreferences() throws {
         var options = SlideOptions()
         options.order = [.tickets, .gold, .rates, .attendance]

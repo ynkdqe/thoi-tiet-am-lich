@@ -120,8 +120,9 @@ final class WidgetSources {
 }
 
 @MainActor
-private final class WidgetLocation: NSObject, CLLocationManagerDelegate {
+private final class WidgetLocation: NSObject, @preconcurrency CLLocationManagerDelegate {
     private let manager = CLLocationManager()
+    private var timeout: DispatchWorkItem?
     private var pending: CheckedContinuation<CLLocationCoordinate2D?, Never>?
     var authorized: Bool { manager.isAuthorizedForWidgetUpdates }
 
@@ -132,7 +133,9 @@ private final class WidgetLocation: NSObject, CLLocationManagerDelegate {
             manager.delegate = self
             manager.desiredAccuracy = kCLLocationAccuracyKilometer
             manager.requestLocation()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in self?.finish(nil) }
+            let expiry = DispatchWorkItem { [weak self] in self?.finish(nil) }
+            timeout = expiry
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5, execute: expiry)
         }
     }
 
@@ -146,6 +149,8 @@ private final class WidgetLocation: NSObject, CLLocationManagerDelegate {
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) { finish(nil) }
 
     private func finish(_ point: CLLocationCoordinate2D?) {
+        timeout?.cancel()
+        timeout = nil
         manager.delegate = nil
         let continuation = pending
         pending = nil

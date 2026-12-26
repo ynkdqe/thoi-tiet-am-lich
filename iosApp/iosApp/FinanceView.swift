@@ -26,7 +26,7 @@ struct FinanceView: View {
                         Spacer()
                         if store.loading { ProgressView() }
                         Button { Task { await store.refresh(manual: true, panels: [panel]) } } label: {
-                            Label("Làm mới", systemImage: "arrow.clockwise").labelStyle(.icon)
+                            Label("Làm mới", systemImage: "arrow.clockwise").labelStyle(.iconOnly)
                         }.disabled(store.loading)
                     }
                     if !store.notice.isEmpty { Text(store.notice).font(.footnote).foregroundStyle(.secondary) }
