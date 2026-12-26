@@ -9,8 +9,29 @@ on:
 permissions:
   contents: read
 
+env:
+  CI_GRADLE_OPTS: "-Xmx4096m -XX:+UseG1GC -Dfile.encoding=UTF-8"
+
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run JVM tests
+        run: |
+          ./gradlew :shared:jvmTest :app:testDebugUnitTest --no-daemon --max-workers=2 \
+            -Dorg.gradle.jvmargs="$CI_GRADLE_OPTS" -Pkotlin.compiler.execution.strategy=in-process
+
   build:
+    needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -37,8 +58,10 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Test and build release with the Gradle wrapper
-        run: ./gradlew :shared:jvmTest :app:testDebugUnitTest :app:assembleRelease -PciBuildNumber="$GITHUB_RUN_NUMBER" --no-daemon
+      - name: Build release with the Gradle wrapper
+        run: |
+          ./gradlew :app:assembleRelease -PciBuildNumber="$GITHUB_RUN_NUMBER" --no-daemon --max-workers=2 \
+            -Dorg.gradle.jvmargs="$CI_GRADLE_OPTS" -Pkotlin.compiler.execution.strategy=in-process
 
       - name: Prepare and verify APK
         id: apk
