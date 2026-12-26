@@ -5,6 +5,16 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SlideSettingsTest {
+    @Test fun tappedPageDeterminesDestinationAfterAutoFlipOrReordering() {
+        val compact = SmallPage.entries
+        assertEquals(listOf(1, 2, 3, 4, 5, 0), compact.indices.map { nextPage(it, compact.size) })
+        val pages = SlideSettings.restore("TICKETS,GOLD", setOf("RATES", "ATTENDANCE"), 0).pages(3)
+        assertEquals(listOf(Page(Slide.TICKETS, 1), Page(Slide.TICKETS, 2), Page(Slide.GOLD), Page(Slide.TICKETS)),
+            pages.indices.map { pages[nextPage(it, pages.size)!!] })
+        assertNull(nextPage(0, 1))
+        assertNull(nextPage(0, 0))
+    }
+
     @Test fun goldFirstAndLastSlideCannotBeDisabled() {
         var prefs = SlideSettings()
         assertEquals(Slide.GOLD, prefs.visible.first())

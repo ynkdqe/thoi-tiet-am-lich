@@ -34,3 +34,10 @@ Bỏ `-Install` nếu đã cài đúng APK. Dùng `-Serial` để chọn thiết
 Chọn **Trang chủ → Widget → Tổng hợp → GGG 2** hoặc thêm từ màn hình chính. Chạm bất kỳ vị trí nào để chuyển trang. Sáu trang theo thứ tự cố định gồm lịch dương và âm, thời tiết, giá vàng SJC và thế giới, giá bán USD và EUR, chấm công và số ticket cần xử lý. Trang cuối chỉ hiện tổng số, kể cả khi vượt số ticket đã tải. Dấu gạch ngang cho biết chưa có dữ liệu.
 
 GGG 2 dùng chung kết nối, lịch cập nhật và thời gian tự chuyển trong **Cài đặt → GGG**. Thứ tự và tùy chọn ẩn của GGG 4×2 không áp dụng cho GGG 2. Khi đã kết nối NDA, giờ công và số ticket có thể hiện trên màn hình chính.
+
+## Kiểm tra chạm chuyển trang trên Android
+
+1. Ghim GGG và GGG 2 trên màn hình chính. Thử trên launcher vì bản xem trước trong ứng dụng không đi qua cơ chế cập nhật widget của Android.
+2. Tắt tự chuyển. Chạm phần thẻ dưới của GGG và toàn bộ GGG 2. Mỗi lần chạm phải tiến đúng một trang, kể cả giữa các ticket. Chỉ trang cuối quay lại trang đầu.
+3. Chọn 5 giây, chờ widget tự chuyển sang trang thứ hai rồi chạm ngay. Kiểm tra widget chuyển sang trang thứ ba và dấu chỉ trang trùng với nội dung.
+4. Đổi thứ tự, ẩn bớt thẻ GGG và thử lại. GGG 2 vẫn có sáu trang cố định.

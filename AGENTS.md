@@ -28,6 +28,13 @@ Giữ các chức năng Android hiện có. Bản iPhone đầu tiên tập trun
 - Widget iOS chỉ nhận bản tóm tắt có phiên bản, không chứa tọa độ. Khi thay đổi JSON, kiểm tra cả `HomeStore.kt`, bộ giải mã Swift và timeline qua nửa đêm. Dữ liệu cũ sau 2 giờ, lịch dự trữ 7 ngày.
 - Không đưa PAT, khóa ký, thông tin định vị hoặc dữ liệu cá nhân thật vào mã, log, commit hay báo cáo. Kiểm tra nguồn cập nhật trong `UpdateHelper.kt` và quyền phân phối trước khi phát hành.
 
+## Phiên bản mỗi lần build
+
+- Từ lần build tiếp theo, trước mỗi lần tạo bản cài đặt mới (debug hoặc release), tăng thành phần cuối của phiên bản hiển thị lên 1 trên nền tảng được build. Ví dụ Android đi từ `13.8` lên `13.9` rồi `13.10`. Các lệnh chỉ chạy test, lint hoặc đồng bộ dự án giữ nguyên phiên bản.
+- Android dùng `versionName` và tăng `versionCode` trong [app/build.gradle.kts](app/build.gradle.kts). Khi build release bằng GitHub Actions, [build_apk.yml](.github/workflows/build_apk.yml) ghi đè `versionCode` bằng số lần chạy. Kiểm tra mã thực tế trong APK trước khi bàn giao.
+- iOS tăng `MARKETING_VERSION` và `CURRENT_PROJECT_VERSION` trong [iosApp/project.yml](iosApp/project.yml) cho cả ứng dụng và widget rồi sinh lại dự án bằng XcodeGen.
+- Khi bàn giao, báo phiên bản hiển thị và số build thực tế của từng bản cài đặt.
+
 ## Kiểm tra và bàn giao
 
 Chạy từ gốc repo. Dùng JDK 17, Android SDK 35, Build Tools 34.0.0 và Gradle Wrapper. Viết kiểm thử hồi quy cho thay đổi hành vi trong `shared/src/commonTest/`, `app/src/test/`, `iosApp/Tests/` hoặc `iosApp/UITests/`.

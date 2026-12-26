@@ -6,12 +6,34 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.widget.RemoteViews
 import com.mrwind.vn.LocationRefreshActivity
 import com.mrwind.vn.R
 
 private const val NEXT = "com.mrwind.vn.dailywidget.NEXT"
+private const val TARGET_PAGE = "target_page"
 internal const val REFRESH = "com.mrwind.vn.dailywidget.REFRESH"
+
+internal fun nextPage(current: Int, count: Int): Int? =
+    if (count > 1 && current in 0 until count) (current + 1) % count else null
+
+// The launcher runs ViewFlipper's timer. Only the tapped card knows which page is visible.
+internal class PageClicks(private val context: Context, private val id: Int, compact: Boolean) {
+    private val provider = if (compact) CompactDailyWidget::class.java else DailyWidget::class.java
+
+    fun attach(card: RemoteViews, index: Int, count: Int) {
+        val target = nextPage(index, count) ?: return
+        // Intent extras alone don't distinguish PendingIntents for different pages.
+        val intent = Intent(context, provider).setAction(NEXT)
+            .setData(Uri.parse("ggg://widget/$id/page/$index"))
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+            .putExtra(TARGET_PAGE, target)
+        card.setOnClickPendingIntent(R.id.daily_page, PendingIntent.getBroadcast(
+            context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        ))
+    }
+}
 
 class CompactDailyWidget : DailyWidget()
 
@@ -34,10 +56,16 @@ open class DailyWidget : AppWidgetProvider() {
             NEXT -> {
                 val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
                 if (id == AppWidgetManager.INVALID_APPWIDGET_ID) return
-                // Advance from the launcher's actual page, including automatic flips.
+                val target = intent.getIntExtra(TARGET_PAGE, -1)
+                val manager = AppWidgetManager.getInstance(context)
+                if (target < 0) {
+                    // Replace the shared click handler left by a previous app version.
+                    render(context, manager, intArrayOf(id), compact)
+                    return
+                }
                 val change = RemoteViews(context.packageName, if (compact) R.layout.widget_ggg2 else R.layout.widget_daily)
-                change.showNext(R.id.daily_flipper)
-                AppWidgetManager.getInstance(context).partiallyUpdateAppWidget(id, change)
+                change.setDisplayedChild(R.id.daily_flipper, target)
+                manager.partiallyUpdateAppWidget(id, change)
             }
             else -> super.onReceive(context, intent)
         }
@@ -53,25 +81,17 @@ open class DailyWidget : AppWidgetProvider() {
         @Synchronized
         fun render(context: Context, manager: AppWidgetManager, ids: IntArray, compact: Boolean = false) {
             for (id in ids) {
-                fun action(name: String): PendingIntent {
-                    val intent = Intent(context, if (compact) CompactDailyWidget::class.java else DailyWidget::class.java).setAction(name)
-                        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
-                    return PendingIntent.getBroadcast(context, id, intent,
-                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                }
+                val clicks = PageClicks(context, id, compact)
                 if (compact) {
-                    val square = CompactRenderer.build(context)
-                    square.setOnClickPendingIntent(R.id.daily_pages, action(NEXT))
-                    manager.updateAppWidget(id, square)
+                    manager.updateAppWidget(id, CompactRenderer.build(context, clicks))
                     continue
                 }
-                val views = DailyRenderer.build(context)
+                val views = DailyRenderer.build(context, SlideSettings.read(context), clicks)
                 val refresh = Intent(context, LocationRefreshActivity::class.java).setAction(REFRESH)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
                 views.setOnClickPendingIntent(R.id.daily_header, PendingIntent.getActivity(
                     context, id, refresh, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 ))
-                views.setOnClickPendingIntent(R.id.daily_pages, action(NEXT))
                 manager.updateAppWidget(id, views)
             }
         }

@@ -42,10 +42,12 @@ internal fun workCard(page: SmallPage, data: DailyData, day: String, missing: St
 
 object CompactRenderer : StyleRenderer {
     override val layoutRes = R.layout.widget_ggg2
-    override fun build(context: Context) = RemoteViews(context.packageName, layoutRes).also { display(context, it) }
+    override fun build(context: Context) = build(context, null)
+    internal fun build(context: Context, clicks: PageClicks?) =
+        RemoteViews(context.packageName, layoutRes).also { display(context, it, clicks) }
     override fun bind(context: Context, views: RemoteViews, d: WidgetSnapshot) = display(context, views)
 
-    private fun display(context: Context, root: RemoteViews) {
+    private fun display(context: Context, root: RemoteViews, clicks: PageClicks? = null) {
         val locale = Locale.forLanguageTag("vi-VN")
         val today = dailyDate()
         val cache = AppPrefs.getWeather(context)
@@ -107,6 +109,7 @@ object CompactRenderer : StyleRenderer {
                 }
                 setImageViewBitmap(R.id.daily_dots, DailyRenderer.dots(context, page.accent, SmallPage.entries.size, page.ordinal))
             }
+            clicks?.attach(view, page.ordinal, SmallPage.entries.size)
             carousel.addView(R.id.daily_flipper, view)
         }
         root.removeAllViews(R.id.daily_pages)

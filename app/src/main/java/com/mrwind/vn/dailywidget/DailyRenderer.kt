@@ -42,8 +42,8 @@ object DailyRenderer : StyleRenderer {
 
     override fun build(context: Context) = build(context, SlideSettings.read(context))
 
-    internal fun build(context: Context, settings: SlideSettings): RemoteViews =
-        RemoteViews(context.packageName, layoutRes).also { display(context, it, settings) }
+    internal fun build(context: Context, settings: SlideSettings, clicks: PageClicks? = null): RemoteViews =
+        RemoteViews(context.packageName, layoutRes).also { display(context, it, settings, clicks) }
 
     override fun bind(context: Context, views: RemoteViews, d: WidgetSnapshot) {
         display(context, views, SlideSettings.read(context))
@@ -73,7 +73,7 @@ object DailyRenderer : StyleRenderer {
         else -> R.layout.daily_flip_0
     }
 
-    private fun display(context: Context, views: RemoteViews, settings: SlideSettings) = with(views) {
+    private fun display(context: Context, views: RemoteViews, settings: SlideSettings, clicks: PageClicks? = null) = with(views) {
         val today = dailyDate()
         val snapshot = runCatching { NdaStore.read(context) }.getOrNull()
         val data = snapshot?.data ?: DailyData()
@@ -179,6 +179,7 @@ object DailyRenderer : StyleRenderer {
                     }
                 }
             }
+            clicks?.attach(card, index, pages.size)
             carousel.addView(R.id.daily_flipper, card)
         }
         removeAllViews(R.id.daily_pages)
