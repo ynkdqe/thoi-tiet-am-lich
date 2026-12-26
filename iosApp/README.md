@@ -1,6 +1,6 @@
 # Thử ứng dụng iPhone
 
-Ứng dụng SwiftUI gọi Compose từ framework tĩnh Shared cho thời tiết và lịch âm. Tab Tỉ giá & vàng và tab GGG dùng SwiftUI. Android và iOS dùng chung phép tính lịch, xử lý giá vàng, chấm công và ticket. WidgetKit chạy trong extension riêng chỉ đọc bản tóm tắt bằng App Group. Người dùng có thể xem lịch âm ngay khi mở, tra cứu thành phố bằng tên hoặc yêu cầu định vị một lần. Tải lại dùng tọa độ đã lưu. Không yêu cầu quyền GPS nền.
+Ứng dụng SwiftUI gọi Compose từ framework tĩnh Shared cho thời tiết và lịch âm. Tab Tỉ giá & vàng và tab GGG dùng SwiftUI. Android và iOS dùng chung phép tính lịch, xử lý giá vàng, chất lượng không khí, giá xăng dầu, chấm công và ticket. WidgetKit chạy trong extension riêng chỉ đọc bản tóm tắt bằng App Group. Người dùng có thể xem lịch âm ngay khi mở, tra cứu thành phố bằng tên hoặc yêu cầu định vị một lần. Tải lại dùng tọa độ đã lưu. Không yêu cầu quyền GPS nền.
 
 ## Chạy trên Mac
 
@@ -29,6 +29,10 @@ Chọn scheme WeatherLunar. Xcode gọi Gradle để tạo Shared trước bư�
 
 ## Tỉ giá, giá vàng và GGG
 
+GGG và GGG 2 hiển thị US AQI, PM2.5 theo địa điểm thời tiết và bảng giá xăng dầu từ [hai nguồn công khai](../docs/widget-nhip-ngay.md). Chọn **GGG → Giá xăng dầu** để đổi từ Vùng 1 sang Vùng 2. Hai thẻ mới nằm cuối thứ tự đã lưu khi nâng cấp. Dữ liệu không khí được đánh dấu cũ sau một giờ, xăng dầu sau bốn giờ. Thời điểm tải lại phụ thuộc vào iOS. Tọa độ chỉ được đọc trong ứng dụng và không được ghi vào App Group.
+
+Trong **GGG → Địa chỉ API NDA**, Production mặc định dùng `https://admin.gggnda.tech/`. Cấu hình cũ tự dùng tên miền mới. Có thể nhập tên miền hoặc URL HTTPS gốc kèm tiền tố đường dẫn. Ứng dụng tự nối đường dẫn chấm công và ticket. Khi thay địa chỉ, nhập lại khóa và chọn **Lưu và đồng bộ**. Địa chỉ lưu cùng tài khoản trong Keychain.
+
 - Tab **Tỉ giá & vàng** hiển thị giá mua tiền mặt, mua chuyển khoản và giá bán của Vietcombank. Đổi chiều để quy đổi từ VND theo giá bán. Giá vàng trong nước tính bằng đồng/lượng và giá thế giới bằng USD/oz. Kéo xuống để tải lại. Khoảng cách giữa các lần gọi Vietcombank là 5 phút, Vang.today là 30 giây.
 - Trong tab **GGG**, chọn Production hoặc Dev rồi nhập tên hoặc UUID tenant, username NDA và khóa API. Giữ nguyên dấu cách giữa các từ trong tên tenant. Thay đổi hồ sơ yêu cầu nhập lại khóa. Thử bằng tài khoản kiểm thử được cấp quyền. Mỗi khóa có thể đọc toàn bộ danh sách được cấp quyền trên máy chủ.
 - Keychain lưu cấu hình của ứng dụng. Bản tóm tắt `ggg-summary.json` phiên bản 1 trong App Group chỉ chứa các trường hiển thị, trạng thái nguồn và ngày dự trữ. Widget có thể hiển thị thông tin cá nhân trên màn hình chính. Nút **Xóa cấu hình** xóa khóa và bản tóm tắt công việc. Khi đổi hồ sơ hoặc nhận 401/403, cả hai thẻ công việc phải bỏ dữ liệu cũ.
@@ -43,4 +47,4 @@ Bản Simulator không cài được trên iPhone thật. Việc ký IPA và ph�
 
 ### Widget GGG 2
 
-Chọn **GGG 2** cỡ nhỏ. Lịch, thời tiết, vàng, tỉ giá, chấm công và số ticket là sáu trang cố định. Widget dùng chung thời gian tự chuyển với GGG nhưng vị trí trang độc lập. Trên iOS 17 trở lên, chạm widget để chuyển tiếp. Trên iOS 16, chạm mở tab GGG rồi chọn **Chuyển trang GGG 2**. Thời gian cập nhật thực tế do WidgetKit quyết định.
+Chọn **GGG 2** cỡ nhỏ. Lịch, thời tiết, chất lượng không khí, vàng, tỉ giá, xăng dầu, chấm công và số ticket là tám trang cố định. Widget dùng chung thời gian tự chuyển với GGG nhưng vị trí trang độc lập. Trên iOS 17 trở lên, chạm widget để chuyển tiếp. Trên iOS 16, chạm mở tab GGG rồi chọn **Chuyển trang GGG 2**. Thời gian cập nhật thực tế do WidgetKit quyết định.

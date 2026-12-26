@@ -15,6 +15,10 @@ import kotlinx.serialization.json.put
 object DashboardCodec {
     private val json = Json { ignoreUnknownKeys = true }
 
+    fun air(body: String): String? = runCatching { json.encodeToString(parseAir(body)) }.getOrNull()
+
+    fun fuel(body: String): String? = runCatching { json.encodeToString(parseFuel(body)) }.getOrNull()
+
     fun gold(body: String): String? = runCatching {
         json.encodeToString(parseGold(body))
     }.getOrNull()

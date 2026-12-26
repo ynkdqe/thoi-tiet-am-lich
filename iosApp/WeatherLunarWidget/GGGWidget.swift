@@ -47,7 +47,7 @@ private struct BoardProvider: TimelineProvider {
         }
         if let forecast { times.insert(forecast.updated.addingTimeInterval(7200)) }
         for (kind, stamp) in board.saved {
-            times.insert(stamp.addingTimeInterval(kind.personal ? 7200 : 3600))
+            times.insert(stamp.addingTimeInterval(kind.lifetime))
         }
         return times.sorted().filter { $0 >= now && $0 <= now.addingTimeInterval(21600) }.map { date in
             let position = rotation.page(at: date, pages: pages, interval: interval)
@@ -83,13 +83,13 @@ struct GGGWidget: Widget {
                 } else {
                     card
                 }
-                PageDots(pages: entry.pages, selected: entry.position)
+                PageDots(pages: entry.pages, selected: entry.position, airBand: entry.board.air?.band)
             }
             .widgetURL(URL(string: "weatherlunar://ggg"))
             .boardSurface()
         }
         .configurationDisplayName("GGG")
-        .description("Thời tiết, lịch âm, tỉ giá, vàng, chấm công và ticket.")
+        .description("Thời tiết, lịch âm, AQI, vàng, tỉ giá, xăng dầu, chấm công và ticket.")
         .supportedFamilies([.systemMedium])
     }
 }
@@ -154,7 +154,7 @@ struct SmallGGGWidget: Widget {
             .boardSurface()
         }
         .configurationDisplayName("GGG 2")
-        .description("Lịch, thời tiết, vàng, tỉ giá, chấm công và số ticket cần xử lý.")
+        .description("Lịch, thời tiết, AQI, vàng, tỉ giá, xăng dầu, chấm công và số ticket cần xử lý.")
         .supportedFamilies([.systemSmall])
     }
 }
@@ -166,7 +166,8 @@ private struct SmallContent: View {
 
     private var accent: Color {
         switch page {
-        case .gold: return .orange
+        case .gold, .fuel: return .orange
+        case .air: return AirReading.color(board.air?.band)
         case .attendance: return board.line(.attendance, at: entry.date).alert ? .orange : .green
         case .tickets: return .purple
         default: return .blue
@@ -212,6 +213,28 @@ private struct SmallContent: View {
                 Text(code).font(.caption2).foregroundStyle(.secondary)
                 Text(price(board.rates?.row(code)?.sell) + " đ").font(.headline)
             }
+        case .air:
+            let line = board.line(.air, at: entry.date)
+            heading("US AQI", Panel.air.icon, stale: line.stale)
+            if let air = board.air {
+                Text(entry.weather?.snapshot?.place ?? "Không khí").font(.caption2)
+                Text(String(air.aqi)).font(.largeTitle.bold()).foregroundStyle(AirReading.color(air.band))
+                Text(air.label).font(.caption.bold())
+                Text(air.detail).font(.caption2)
+            } else { Text(line.text).lineLimit(2) }
+        case .fuel:
+            let line = board.line(.fuel, at: entry.date)
+            heading("Xăng dầu · V\(BoardStorage.fuelRegion)", Panel.fuel.icon, stale: line.stale)
+            if let fuel = board.fuel {
+                ForEach(fuel.rows, id: \.label) { row in
+                    HStack {
+                        Text(row.shortName)
+                        Spacer(minLength: 3)
+                        Text(row.amount(BoardStorage.fuelRegion)).bold()
+                    }.font(.caption)
+                }
+                Text(fuel.shortDate + " · đ/lít").font(.caption2)
+            } else { Text(line.text) }
         case .attendance:
             let line = board.line(.attendance, at: entry.date)
             heading("Chấm công", Panel.attendance.icon, stale: line.stale)
@@ -242,6 +265,7 @@ private struct SmallContent: View {
         }
         .font(.subheadline).monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
         .multilineTextAlignment(.center).frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(accent.opacity(page == .air ? 0.15 : 0), in: RoundedRectangle(cornerRadius: 14))
         .contentShape(Rectangle()).privacySensitive(page == .attendance || page == .tickets)
     }
 }

@@ -6,26 +6,40 @@ struct Account: Codable {
         case production = "Production"
         case dev = "Dev"
 
-        var server: String { self == .production ? "api.anhnd.me" : "api-dev.anhnd.me" }
+        var server: String { self == .production ? "https://admin.gggnda.tech/" : "https://api-dev.anhnd.me/" }
     }
 
     let environment: Environment
     let tenant: String
     let username: String
     let key: String
+    // Older Keychain profiles store only the environment.
+    var endpoint: String? = nil
+    var baseURL: String? { Self.normalizeEndpoint(endpoint ?? environment.server) }
+
+    static func normalizeEndpoint(_ input: String) -> String? {
+        let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        let address = text.lowercased().hasPrefix("https://") ? String(text.dropFirst(8)) : text
+        let pattern = #"^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}(?::[0-9]{1,5})?(?:/[a-z0-9_-][a-z0-9._~-]*)*/?$"#
+        guard address.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil,
+              var url = URLComponents(string: "https://" + address), let host = url.host,
+              (1...65535).contains(url.port ?? 443) else { return nil }
+        url.host = host.lowercased()
+        if url.port == 443 { url.port = nil }
+        if !url.path.hasSuffix("/") { url.path += "/" }
+        return url.string
+    }
 
     var valid: Bool {
-        !tenant.isEmpty && !username.isEmpty && (32...512).contains(key.utf8.count)
+        baseURL != nil && !tenant.isEmpty && !username.isEmpty && (32...512).contains(key.utf8.count)
             && key.utf8.allSatisfy { (32...126).contains($0) }
             && key == key.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     func request(_ panel: Panel, day: String) throws -> URLRequest {
-        guard valid, panel.personal else { throw URLError(.badURL) }
-        var url = URLComponents()
-        url.scheme = "https"
-        url.host = environment.server
-        url.path = panel == .attendance ? "/api/widgets/attendance" : "/api/widgets/tickets/pending"
+        guard valid, panel.personal, let baseURL, var url = URLComponents(string: baseURL)
+        else { throw URLError(.badURL) }
+        url.path += panel == .attendance ? "api/widgets/attendance" : "api/widgets/tickets/pending"
         var items = [URLQueryItem(name: "tenant", value: tenant), URLQueryItem(name: "username", value: username)]
         if panel == .attendance {
             items.append(URLQueryItem(name: "date", value: day))

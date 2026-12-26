@@ -25,6 +25,7 @@ internal fun GggSettings(palette: AdaptivePalette) {
     val scope = rememberCoroutineScope()
     val snapshot by NdaStore.state.collectAsState()
     var environment by remember { mutableStateOf(NdaEnvironment.Production) }
+    var endpoint by remember { mutableStateOf(environment.url) }
     var tenant by remember { mutableStateOf("") }
     var username by remember { mutableStateOf("") }
     var key by remember { mutableStateOf("") }
@@ -36,6 +37,7 @@ internal fun GggSettings(palette: AdaptivePalette) {
         key = saved.getOrNull()?.provisionedKey.orEmpty()
         saved.getOrNull()?.config?.let {
             environment = it.environment
+            endpoint = it.baseUrl
             tenant = it.tenant
             username = it.username
         }
@@ -56,9 +58,10 @@ internal fun GggSettings(palette: AdaptivePalette) {
             if (saved.isSuccess) {
                 key = ""
                 if (config == null) {
+                    endpoint = environment.url
                     tenant = ""
                     username = ""
-                }
+                } else endpoint = config.baseUrl
                 message = if (config == null) "Đã xóa cấu hình và dữ liệu GGG." else ""
             } else message = "Không thể cập nhật cấu hình GGG."
             busy = false
@@ -66,9 +69,16 @@ internal fun GggSettings(palette: AdaptivePalette) {
     }
 
     val saved = snapshot?.config
-    val same = saved != null && saved.environment == environment &&
+    val baseUrl = NdaConfig.normalizeEndpoint(endpoint)
+    val same = saved != null && saved.environment == environment && saved.baseUrl == baseUrl &&
         saved.tenant == tenant.trim() && saved.username == username.trim()
     val provided = snapshot?.provisionedKey.orEmpty()
+    fun selectServer(option: NdaEnvironment, url: String) {
+        environment = option
+        endpoint = url
+        key = if (option == NdaEnvironment.Production && url == option.url) provided else ""
+        message = ""
+    }
     val valid = NdaConfig.validKey(key)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         SlideEditor(palette, snapshot?.data)
@@ -79,13 +89,26 @@ internal fun GggSettings(palette: AdaptivePalette) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NdaEnvironment.entries.forEach { option ->
                 FilterChip(environment == option, { if (environment != option) {
-                    environment = option
-                    key = if (option == NdaEnvironment.Production) provided else ""
+                    selectServer(option, saved?.takeIf { it.environment == option }?.baseUrl ?: option.url)
                 } },
                     label = { Text(option.name) }, enabled = !busy)
             }
         }
-        Text(environment.url, color = palette.textSecondary, style = MaterialTheme.typography.bodySmall)
+        OutlinedTextField(endpoint, {
+            if (NdaConfig.normalizeEndpoint(it) != baseUrl) key = ""
+            endpoint = it
+            message = ""
+        }, Modifier.fillMaxWidth(), enabled = !busy, singleLine = true,
+            label = { Text("Địa chỉ API NDA") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            isError = baseUrl == null,
+            supportingText = { Text(if (baseUrl == null) "Nhập tên miền hoặc địa chỉ HTTPS hợp lệ."
+                else "Dùng chung cho chấm công và ticket. Ứng dụng tự thêm /api/widgets/…") })
+        if (endpoint != environment.url) {
+            TextButton(enabled = !busy, onClick = { selectServer(environment, environment.url) }) {
+                Text("Khôi phục địa chỉ mặc định")
+            }
+        }
         OutlinedTextField(tenant, { tenant = it }, Modifier.fillMaxWidth(), enabled = !busy,
             label = { Text("Tenant (tên hoặc UUID)") }, singleLine = true)
         OutlinedTextField(username, { username = it }, Modifier.fillMaxWidth(), enabled = !busy,
@@ -95,14 +118,14 @@ internal fun GggSettings(palette: AdaptivePalette) {
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             visualTransformation = PasswordVisualTransformation(), singleLine = true,
             isError = key.isNotEmpty() && !valid,
-            supportingText = { Text("32–512 ký tự. Đổi tài khoản cần nhập lại khóa.") })
+            supportingText = { Text("32–512 ký tự. Đổi máy chủ hoặc tài khoản cần nhập lại khóa.") })
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(enabled = !busy && tenant.isNotBlank() && username.isNotBlank() &&
+            Button(enabled = !busy && baseUrl != null && tenant.isNotBlank() && username.isNotBlank() &&
                 (valid || (same && key.isEmpty())), onClick = {
                 if (same && key.isEmpty()) {
                     NdaWorker.enqueue(context, replace = true)
                     message = "Đã yêu cầu đồng bộ."
-                } else save(NdaConfig(environment, tenant.trim(), username.trim(), key))
+                } else if (baseUrl != null) save(NdaConfig(environment, tenant.trim(), username.trim(), key, baseUrl))
             }) { Text(if (same && key.isEmpty()) "Đồng bộ lại" else "Lưu và đồng bộ") }
             if (saved != null || provided.isNotEmpty() || snapshot == null) {
                 TextButton(enabled = !busy, onClick = { save(null) }) { Text("Xóa cấu hình") }

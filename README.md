@@ -11,7 +11,15 @@ Dùng JDK 17, Android SDK Platform 35, Build Tools 34.0.0, khai báo ANDROID_HOM
 ./gradlew :app:assembleDebug
 ```
 
-APK nằm ở `app/build/outputs/apk/debug/app-debug.apk`. Dùng máy thử hoặc trình giả lập riêng, tránh ghi đè ứng dụng đã cài vì mã ứng dụng Android giữ nguyên. Bản debug không cần khóa phát hành.
+APK để cài nằm ở `app/build/outputs/installers/debug/` và có tên theo phiên bản, ví dụ `GGG_V13.10.apk`. Bản release nằm trong `app/build/outputs/installers/release/`. File có đuôi `-unsigned.apk` cần được ký trước khi cài. Gradle giữ APK gốc trong `app/build/outputs/apk/` cho Android Studio và các script. Dùng máy thử hoặc trình giả lập riêng, tránh ghi đè ứng dụng đã cài vì mã ứng dụng Android giữ nguyên.
+
+## APK release trên GitHub Actions
+
+Khi push vào `main` hoặc chạy **Build Release APK** thủ công, workflow chạy kiểm thử JVM và đóng gói bằng Gradle Wrapper. Mã bản dựng trên CI bằng `versionCode` trong dự án cộng số lần chạy workflow. Tên phiên bản lấy từ `app/build.gradle.kts`.
+
+- Khi chưa có thông tin ký, tải artifact **GGG-APK-unsigned**. File `GGG_V<phiên bản>-unsigned.apk` chưa cài trực tiếp được. Ký bằng khóa phát hành cũ trước khi phân phối.
+- Để nhận **GGG-APK-signed**, cấu hình đủ bốn repository secrets `RELEASE_KEYSTORE_BASE64` (nội dung keystore cũ mã hóa Base64), `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS` và `RELEASE_KEY_PASSWORD`. Workflow kiểm tra keystore, ký bằng apksigner và xác minh chữ ký trước khi tải lên.
+- Nếu thiếu một phần cấu hình hoặc ký lỗi, workflow dừng và không tải APK lên. Không đưa keystore hoặc mật khẩu vào Git. File mapping của R8 nằm trong artifact riêng theo số lần chạy.
 
 ## Kiểm tra sau thay đổi
 

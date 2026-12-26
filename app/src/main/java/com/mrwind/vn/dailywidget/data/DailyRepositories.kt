@@ -48,5 +48,6 @@ internal fun ndaError(code: Int): String = when (code) {
     0 -> "Không kết nối được máy chủ"
     429 -> "Quá nhiều yêu cầu"
     in 500..599 -> "Máy chủ tạm thời gặp lỗi"
+    -1 -> "Phản hồi không đúng định dạng JSON. Kiểm tra địa chỉ API NDA."
     else -> "Phản hồi không hợp lệ"
 }

@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.mrwind.vn.dailywidget.DailyRenderer
 import com.mrwind.vn.dailywidget.Slide
+import com.mrwind.vn.dailywidget.Feed
 import com.mrwind.vn.dailywidget.SlideSettings
 import com.mrwind.vn.dailywidget.data.DailyData
 
@@ -34,7 +35,9 @@ internal fun SlideEditor(palette: AdaptivePalette, data: DailyData?) {
         next.save(context)
     }
     Text("Thẻ trên widget", color = palette.textPrimary, style = MaterialTheme.typography.titleMedium)
-    key(settings, data) {
+    val revision by Feed.revision.collectAsState()
+    LaunchedEffect(Unit) { Feed.entries.forEach { it.enqueue(context) } }
+    key(settings, data, revision) {
         AndroidView(modifier = Modifier.fillMaxWidth().height(152.dp), factory = { ctx ->
             FrameLayout(ctx).apply {
                 val view = DailyRenderer.build(ctx, settings).apply(ctx, this)
@@ -84,6 +87,14 @@ internal fun SlideEditor(palette: AdaptivePalette, data: DailyData?) {
             }
         }
     }
+    Text("Giá xăng dầu · đồng/lít", color = palette.textPrimary, style = MaterialTheme.typography.titleSmall)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (region in 1..2) FilterChip(selected = settings.region == region,
+            onClick = { change(settings.copy(region = region)) }, label = { Text("Vùng $region") })
+        TextButton(onClick = { Feed.entries.forEach { it.enqueue(context, manual = true) } }) { Text("Cập nhật") }
+    }
+    Text("Giá tham khảo từ VietFuelAPI. US AQI và PM2.5 ước tính theo vị trí thời tiết từ Open-Meteo · CAMS ENSEMBLE.",
+        style = MaterialTheme.typography.bodySmall, color = palette.textSecondary)
     Text("Tự chuyển thẻ", color = palette.textPrimary, style = MaterialTheme.typography.titleSmall)
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         SlideSettings.intervals.forEach { seconds ->

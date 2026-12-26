@@ -207,6 +207,7 @@ object WeatherService {
         val published = payload != null && selection.publish(request) {
             if (locDetailChanged) AppPrefs.setLocationDetail(context, payload.cache.locationName, locDetail)
             AppPrefs.saveWeather(context, payload.cache)
+            com.mrwind.vn.dailywidget.DailyWidget.weatherChanged(context)
             saveSevenDaysToPrefs(context, payload.dailyItems)
             if (payload.hourlyJson != "[]") {
                 AppTz.saveWeatherTz(context, payload.tzId)

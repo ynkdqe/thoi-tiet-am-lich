@@ -13,8 +13,10 @@ import java.util.Locale
 internal enum class SmallPage(val icon: Int, val tint: Int, val accent: Int) {
     DATE(R.drawable.daily_moon, R.drawable.daily_blue, R.color.daily_blue_accent),
     WEATHER(R.drawable.daily_weather, R.drawable.daily_blue, R.color.daily_blue_accent),
+    AIR(R.drawable.daily_air, R.drawable.air_neutral, R.color.air_neutral_accent),
     GOLD(R.drawable.daily_bars, R.drawable.daily_amber, R.color.daily_amber_accent),
     RATES(R.drawable.daily_exchange, R.drawable.daily_blue, R.color.daily_blue_accent),
+    FUEL(R.drawable.daily_fuel, R.drawable.daily_amber, R.color.daily_amber_accent),
     WORK(R.drawable.daily_clock, R.drawable.daily_green, R.color.daily_green_accent),
     COUNT(R.drawable.daily_tasks, R.drawable.daily_purple, R.color.daily_purple_accent)
 }
@@ -64,10 +66,25 @@ object CompactRenderer : StyleRenderer {
         }
         fun price(value: Double?) = value?.let { NumberFormat.getNumberInstance(locale).format(it) + " đ" } ?: "—"
         fun pair(row: GoldRow?) = "${row?.buy ?: "—"} / ${row?.sell ?: "—"}"
-        val interval = SlideSettings.read(context).seconds
+        val settings = SlideSettings.read(context)
+        val interval = settings.seconds
+        val air = Feed.air(context)
         val carousel = RemoteViews(context.packageName, DailyRenderer.flipper(interval))
         for (page in SmallPage.entries) {
+            val style = if (page == SmallPage.AIR) AirStyle.forBand(air?.band) else null
+            val accent = style?.accent ?: page.accent
             val card = when (page) {
+                SmallPage.FUEL -> {
+                    val fuel = RemoteViews(context.packageName, R.layout.ggg2_fuel)
+                    fuel.bindFuel(context, settings.region, true)
+                    fuel.setImageViewBitmap(R.id.daily_dots, DailyRenderer.dots(context, accent, SmallPage.entries.size, page.ordinal))
+                    clicks?.attach(fuel, page.ordinal, SmallPage.entries.size)
+                    carousel.addView(R.id.daily_flipper, fuel)
+                    continue
+                }
+                SmallPage.AIR -> SmallCard(if (air != null && Feed.AIR.stale(context)) "US AQI · cũ" else "US AQI",
+                    air?.aqi?.toString() ?: "—", air?.pmLabel() ?: if (cache.airKey() == null) "Chọn vị trí" else "Chưa có dữ liệu",
+                    first = weather?.city, second = air?.label)
                 SmallPage.DATE -> SmallCard(today.format(DateTimeFormatter.ofPattern("EEEE", locale))
                     .replaceFirstChar { it.uppercase() }, today.format(DateTimeFormatter.ofPattern("dd/MM")),
                     lunarLabel(context, today))
@@ -82,8 +99,13 @@ object CompactRenderer : StyleRenderer {
             }
             val view = RemoteViews(context.packageName, R.layout.ggg2_page)
             with(view) {
-                setInt(R.id.mini_banner, "setBackgroundResource", if (card.late) R.drawable.daily_late else page.tint)
-                setTextColor(R.id.mini_title, context.getColor(if (card.late) R.color.daily_late_text else page.accent))
+                val banner = when {
+                    card.late -> R.drawable.daily_late
+                    style != null -> R.drawable.daily_surface
+                    else -> page.tint
+                }
+                setInt(R.id.daily_page, "setBackgroundResource", style?.background ?: R.drawable.daily_surface)
+                setInt(R.id.mini_banner, "setBackgroundResource", banner)
                 val icon = if (page != SmallPage.WEATHER) page.icon else when (weather?.weatherCode) {
                     0 -> R.drawable.ic_w_sun
                     1, 2 -> R.drawable.daily_weather
@@ -94,6 +116,11 @@ object CompactRenderer : StyleRenderer {
                 if (page == SmallPage.WEATHER && icon != page.icon)
                     setInt(R.id.mini_icon, "setColorFilter", context.getColor(if (weather?.weatherCode == 0)
                         R.color.daily_amber_accent else page.accent))
+                if (style != null) {
+                    applyAirAccent(context, accent, R.id.mini_icon, R.id.mini_title, R.id.mini_value)
+                } else {
+                    setTextColor(R.id.mini_title, context.getColor(if (card.late) R.color.daily_late_text else accent))
+                }
                 setTextViewText(R.id.mini_title, card.title)
                 setTextViewText(R.id.mini_value, card.value)
                 setTextViewText(R.id.mini_detail, card.detail)
@@ -107,7 +134,7 @@ object CompactRenderer : StyleRenderer {
                     setTextViewTextSize(R.id.mini_value, TypedValue.COMPLEX_UNIT_SP, 11f)
                     setTextViewTextSize(R.id.mini_detail, TypedValue.COMPLEX_UNIT_SP, 11f)
                 }
-                setImageViewBitmap(R.id.daily_dots, DailyRenderer.dots(context, page.accent, SmallPage.entries.size, page.ordinal))
+                setImageViewBitmap(R.id.daily_dots, DailyRenderer.dots(context, accent, SmallPage.entries.size, page.ordinal))
             }
             clicks?.attach(view, page.ordinal, SmallPage.entries.size)
             carousel.addView(R.id.daily_flipper, view)

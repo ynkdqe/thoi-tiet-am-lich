@@ -1,0 +1,7 @@
+<resources>
+    <style name="DailyFuelLabel" parent="DailyText">
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeMinTextSize">8sp</item>
+        <item name="android:autoSizeMaxTextSize">12sp</item>
+    </style>
+</resources>

@@ -81,10 +81,35 @@ struct PendingTasks: Codable {
     }
 }
 
+struct AirReading: Codable {
+    let aqi: Int
+    let pm25: Double?
+    let band: Int
+    let label: String
+    var advice: String? = nil
+    var detail: String { "PM2.5  \(price(pm25)) µg/m³" }
+}
+
+struct FuelSheet: Codable {
+    struct Row: Codable {
+        let label: String
+        let region1: Int?
+        let region2: Int?
+        var shortName: String { label.replacingOccurrences(of: " RON ", with: " ") }
+        func amount(_ region: Int) -> String {
+            price((region == 2 ? region2 : region1).map { Double($0) }, digits: 0)
+        }
+    }
+    let date: String
+    let rows: [Row]
+    var shortDate: String { date.split(separator: "-").suffix(2).reversed().joined(separator: "/") }
+}
+
 enum Panel: Int, CaseIterable, Codable {
-    case rates, gold, attendance, tickets
-    var title: String { ["Tỉ giá", "Giá vàng", "Bảng chấm công", "Ticket công việc"][rawValue] }
-    var icon: String { ["arrow.left.arrow.right.circle", "chart.bar.fill", "clock", "checklist"][rawValue] }
+    case rates, gold, attendance, tickets, air, fuel
+    var lifetime: TimeInterval { self == .fuel ? 14400 : personal ? 7200 : 3600 }
+    var title: String { ["Tỉ giá", "Giá vàng", "Bảng chấm công", "Ticket công việc", "Chất lượng không khí", "Giá xăng dầu"][rawValue] }
+    var icon: String { ["arrow.left.arrow.right.circle", "chart.bar.fill", "clock", "checklist", "wind", "fuelpump.fill"][rawValue] }
     var personal: Bool { self == .attendance || self == .tickets }
 }
 
@@ -94,6 +119,8 @@ struct CardLine {
     var badge = ""
     var alert = false
     var second: String?
+    var band: Int?
+    var fuel: FuelSheet?
     var stale = false
 }
 
@@ -102,6 +129,8 @@ struct Dashboard: Codable {
     var days: [WidgetSnapshot.Day] = []
     var rates: MarketTable?
     var gold: MarketTable?
+    var air: AirReading?
+    var fuel: FuelSheet?
     var attendance: Punches?
     var workDay: String?
     var tickets: PendingTasks?
@@ -149,6 +178,16 @@ struct Dashboard: Codable {
             }
         }
         switch panel {
+        case .air:
+            guard let air else { return line }
+            line.title = air.label
+            line.text = air.detail
+            line.badge = "US AQI \(air.aqi)"
+            line.band = air.band
+        case .fuel:
+            guard let fuel else { return line }
+            line.title = "Xăng dầu · Vùng \(BoardStorage.fuelRegion) · \(fuel.shortDate) · đ/lít"
+            line.fuel = fuel
         case .rates:
             guard let rates else { return line }
             line.text = "USD: \(price(rates.row("USD")?.sell)) đ  |  EUR: \(price(rates.row("EUR")?.sell)) đ"
@@ -179,9 +218,10 @@ struct Dashboard: Codable {
                 line.badge = item?.ticketId ?? ""
             }
         }
-        let ttl: TimeInterval = panel.personal ? 7200 : 3600
+        let ttl = panel.lifetime
         let fresh = saved[panel].map { (0..<ttl).contains(now.timeIntervalSince($0)) } ?? false
         line.stale = failures[panel] != nil || !fresh
+        if panel == .air && !line.stale { line.second = air?.advice }
         return line
     }
 

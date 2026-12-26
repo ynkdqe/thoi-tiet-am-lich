@@ -15,4 +15,12 @@
     <color name="daily_late_text">#9B3400</color>
     <color name="daily_amber">#FFF0CE</color>
     <color name="daily_amber_accent">#9B6100</color>
+    <color name="air_yellow">#FFF3BD</color>
+    <color name="air_yellow_accent">#795800</color>
+    <color name="air_red">#FFE4E2</color>
+    <color name="air_red_accent">#AA2026</color>
+    <color name="air_maroon">#FFDFED</color>
+    <color name="air_maroon_accent">#81143D</color>
+    <color name="air_neutral">#ECEEF2</color>
+    <color name="air_neutral_accent">#454B55</color>
 </resources>

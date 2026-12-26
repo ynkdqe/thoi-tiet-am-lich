@@ -1,3 +1,4 @@
+import com.android.build.api.artifact.SingleArtifact
 import java.util.Properties
 
 plugins {
@@ -14,6 +15,8 @@ val keystoreProperties = Properties().apply {
     }
 }
 
+val appDisplayName = "GGG"
+
 android {
     namespace = "com.mrwind.vn"
     compileSdk = 35
@@ -22,9 +25,9 @@ android {
         applicationId = "com.mrwind.vn"
         minSdk = 24
         targetSdk = 35
-        versionCode = 22
-        versionName = "13.9"
-        resValue("string", "app_name", "GGG")
+        versionCode = 29 + providers.gradleProperty("ciBuildNumber").getOrElse("0").toInt()
+        versionName = "13.16"
+        resValue("string", "app_name", appDisplayName)
         // Chỉ giữ chuỗi tiếng Việt + tiếng Anh của các thư viện (androidx / Material mang theo hàng chục ngôn ngữ).
         // AGP 8.7.x dùng resourceConfigurations; androidResources.localeFilters chỉ có từ AGP 8.8.
         resourceConfigurations += listOf("vi", "en")
@@ -71,6 +74,23 @@ android {
     buildFeatures {
         compose = true
     }
+}
+
+// Giữ APK gốc cho Android Studio và xuất bản cài đặt có tên theo phiên bản.
+androidComponents.onVariants { variant ->
+    val suffix = variant.name.replaceFirstChar { it.uppercase() }
+    val apk = variant.artifacts.get(SingleArtifact.APK)
+    val version = variant.outputs.single().versionName
+    val destination = layout.buildDirectory.dir("outputs/installers/${variant.name}")
+    val export = tasks.register<Sync>("export${suffix}Apk") {
+        val namePrefix = "${appDisplayName}_V${version.get()}"
+        from(apk) { include("*.apk") }
+        into(destination)
+        rename { original ->
+            if (original.endsWith("-unsigned.apk")) "$namePrefix-unsigned.apk" else "$namePrefix.apk"
+        }
+    }
+    tasks.matching { it.name == "assemble$suffix" }.configureEach { dependsOn(export) }
 }
 
 dependencies {

@@ -24,6 +24,7 @@ final class NavigationTests: XCTestCase {
         app.tabBars.buttons["GGG"].tap()
         XCTAssertTrue(app.buttons["gggReorder"].waitForExistence(timeout: 5))
         if !app.secureTextFields["ndaKey"].isHittable { app.swipeUp() }
+        XCTAssertTrue(app.textFields["ndaEndpoint"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.textFields["ndaTenant"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.secureTextFields["ndaKey"].exists)
         XCTAssertFalse(app.buttons["Lưu và đồng bộ"].isEnabled)

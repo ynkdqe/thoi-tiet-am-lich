@@ -8,6 +8,7 @@ import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.Query
 import okhttp3.OkHttpClient
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import kotlinx.serialization.Serializable
 import java.util.concurrent.TimeUnit
 
@@ -43,18 +44,37 @@ internal interface WorkTicketService {
 internal val dailyJson = Json { ignoreUnknownKeys = true }
 
 internal enum class NdaEnvironment(val url: String) {
-    Production("https://api.anhnd.me/"),
+    Production("https://admin.gggnda.tech/"),
     Dev("https://api-dev.anhnd.me/")
 }
 
 @Serializable
-internal class NdaConfig(val environment: NdaEnvironment, val tenant: String, val username: String, val key: String) {
+internal class NdaConfig(
+    val environment: NdaEnvironment, val tenant: String, val username: String, val key: String,
+    private val endpoint: String? = null
+) {
+    // Profiles saved before endpoint configuration only contain the environment.
+    val baseUrl: String get() = endpoint ?: environment.url
+
     init {
         require(tenant.isNotBlank() && username.isNotBlank())
         require(validKey(key))
+        require(normalizeEndpoint(baseUrl) == baseUrl)
     }
 
     companion object {
+        private val address = Regex(
+            """(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}(?::[0-9]{1,5})?(?:/[a-z0-9_-][a-z0-9._~-]*)*/?""",
+            RegexOption.IGNORE_CASE
+        )
+
+        fun normalizeEndpoint(input: String): String? {
+            val text = input.trim()
+            val hostAndPath = if (text.startsWith("https://", ignoreCase = true)) text.drop(8) else text
+            if (!address.matches(hostAndPath)) return null
+            return ("https://" + hostAndPath.trimEnd('/') + "/").toHttpUrlOrNull()?.toString()
+        }
+
         fun validKey(value: String) = value.length in 32..512 && value.all { it in ' '..'~' } && value == value.trim()
     }
 }
@@ -68,7 +88,7 @@ internal object InternalApis {
 
     fun repositories(config: NdaConfig, day: String, http: OkHttpClient = client): DailyRepositories {
         val api = Retrofit.Builder()
-            .baseUrl(config.environment.url)
+            .baseUrl(config.baseUrl)
             .client(http)
             .addConverterFactory(dailyJson.asConverterFactory("application/json".toMediaType()))
             .build()

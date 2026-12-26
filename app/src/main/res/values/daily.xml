@@ -5,6 +5,9 @@
     <string name="daily_gold">Giá vàng</string>
     <string name="daily_sjc">SJC · triệu đ/lượng</string>
     <string name="daily_world">Thế giới · USD/oz</string>
+    <style name="DailyFuelLabel" parent="DailyText">
+        <item name="android:textSize">10sp</item>
+    </style>
     <style name="DailyGoldLabel" parent="DailyText">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_weight">1.8</item>

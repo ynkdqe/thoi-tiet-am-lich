@@ -69,8 +69,8 @@ enum class WidgetStyle(
     DATE_2X1("Ngày tháng 2x1", "Ngày tháng 2x1: ngày dương ở trên, ngày âm màu chủ đề ở dưới", Date2x1Widget::class.java, 76),
     GOLD_DAY("Ngày vàng", "Thời tiết, âm lịch và giá vàng 4x3. Vuốt dọc bảng giá để xem thêm, chạm ↻ để cập nhật vàng.", GoldDayWidget::class.java, 250),
     GOLD_DAY_4X2("Ngày vàng 4x2", "Thời tiết, âm lịch và giá vàng gọn trong hai hàng. Vuốt dọc để xem thêm giá.", GoldDayCompactWidget::class.java, 158),
-    DAILY("GGG", "Thời tiết, lịch âm, tỉ giá, vàng SJC và vàng thế giới. Kết nối NDA để xem chấm công và ticket. Chạm thẻ để chuyển trang.", DailyWidget::class.java, 158),
-    GGG2("GGG 2", "Chạm để chuyển giữa lịch, thời tiết, giá vàng, tỉ giá, chấm công và số ticket cần xử lý.", CompactDailyWidget::class.java, 164);
+    DAILY("GGG", "Thời tiết, lịch âm, chất lượng không khí, vàng, tỉ giá và xăng dầu. Kết nối NDA để xem chấm công và ticket. Chạm thẻ để chuyển trang.", DailyWidget::class.java, 158),
+    GGG2("GGG 2", "Chạm để chuyển giữa lịch, thời tiết, chất lượng không khí, vàng, tỉ giá, xăng dầu, chấm công và số ticket cần xử lý.", CompactDailyWidget::class.java, 164);
 
     /** Bộ vẽ của từng kiểu. */
     val renderer: StyleRenderer

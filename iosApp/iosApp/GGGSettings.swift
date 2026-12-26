@@ -4,17 +4,20 @@ import WidgetKit
 struct GGGSettings: View {
     @ObservedObject var store: DashboardStore
     @State private var environment = Account.Environment.production
+    @State private var endpoint = Account.Environment.production.server
     @State private var tenant = ""
     @State private var username = ""
     @State private var key = ""
     @State private var confirmClear = false
+    @AppStorage("ggg-fuel-region", store: BoardStorage.group.flatMap { UserDefaults(suiteName: $0) }) private var fuelRegion = 1
     @State private var options = BoardStorage.settings
     @State private var page = SlidePosition(panel: .gold)
     @State private var editing = EditMode.inactive
     private var pages: [SlidePosition] { options.pages(store.board) }
 
     private var provisionedKey: String {
-        guard environment == .production, store.account == nil, !store.locked,
+        guard environment == .production, Account.normalizeEndpoint(endpoint) == environment.server,
+              store.account == nil, !store.locked,
               let values = UserDefaults.standard.dictionary(forKey: "com.apple.configuration.managed") else { return "" }
         return values["GGGProductionKey"] as? String ?? ""
     }
@@ -22,12 +25,14 @@ struct GGGSettings: View {
 
     private var draft: Account {
         Account(environment: environment, tenant: tenant.trimmingCharacters(in: .whitespacesAndNewlines),
-                username: username.trimmingCharacters(in: .whitespacesAndNewlines), key: key)
+                username: username.trimmingCharacters(in: .whitespacesAndNewlines), key: key,
+                endpoint: Account.normalizeEndpoint(endpoint) ?? endpoint)
     }
 
     private var unchanged: Bool {
         guard let saved = store.account else { return false }
-        return saved.environment == environment && saved.tenant == draft.tenant &&
+        return draft.baseURL != nil && saved.baseURL == draft.baseURL &&
+            saved.environment == environment && saved.tenant == draft.tenant &&
             saved.username == draft.username && key.isEmpty
     }
 
@@ -50,14 +55,38 @@ struct GGGSettings: View {
                         BoardStorage.smallRotation = SmallRotation(page: next, start: now)
                         WidgetCenter.shared.reloadTimelines(ofKind: "GGG2")
                     }
-                    Text("Sáu trang cố định, dùng chung thời gian tự chuyển. Chấm công và số ticket vẫn hiện khi bạn ẩn thẻ trên GGG.")
+                    Text("Tám trang cố định, dùng chung thời gian tự chuyển. Chấm công và số ticket vẫn hiện khi bạn ẩn thẻ trên GGG.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Section {
-                    Picker("Môi trường", selection: $environment) {
+                    Picker("Môi trường", selection: Binding(get: { environment }, set: { option in
+                        guard option != environment else { return }
+                        environment = option
+                        endpoint = store.account?.environment == option ? (store.account?.baseURL ?? option.server) : option.server
+                        key = provisionedKey
+                        error = ""
+                    })) {
                         ForEach(Account.Environment.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                    }.pickerStyle(.segmented).onChange(of: environment) { _ in key = provisionedKey }
-                    Text(environment.server).font(.caption).foregroundStyle(.secondary)
+                    }.pickerStyle(.segmented)
+                    Text("Địa chỉ API NDA").font(.caption).foregroundStyle(.secondary)
+                    TextField("Tên miền hoặc địa chỉ HTTPS", text: Binding(get: { endpoint }, set: { value in
+                        if Account.normalizeEndpoint(value) != Account.normalizeEndpoint(endpoint) { key = "" }
+                        endpoint = value
+                        error = ""
+                    })).keyboardType(.URL).accessibilityIdentifier("ndaEndpoint")
+                    if draft.baseURL == nil {
+                        Text("Nhập tên miền hoặc địa chỉ HTTPS hợp lệ.").font(.caption).foregroundStyle(.red)
+                    } else {
+                        Text("Dùng chung cho chấm công và ticket. Ứng dụng tự thêm /api/widgets/…")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    if endpoint != environment.server {
+                        Button("Khôi phục địa chỉ mặc định") {
+                            endpoint = environment.server
+                            key = provisionedKey
+                            error = ""
+                        }
+                    }
                     TextField("Tenant (tên hoặc UUID)", text: $tenant).accessibilityIdentifier("ndaTenant")
                     TextField("Username NDA", text: $username).accessibilityIdentifier("ndaUsername")
                     SecureField(unchanged ? "API key mới (tùy chọn)" : "API key", text: $key)
@@ -79,7 +108,7 @@ struct GGGSettings: View {
                 } header: {
                     Text("Kết nối NDA")
                 } footer: {
-                    Text("Khóa gồm 32–512 ký tự, được lưu trong Keychain. Khi đổi môi trường hoặc tài khoản, hãy nhập lại khóa.")
+                    Text("Khóa gồm 32–512 ký tự, được lưu trong Keychain. Khi đổi máy chủ, môi trường hoặc tài khoản, hãy nhập lại khóa.")
                 }
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 if !store.notice.isEmpty { Text(store.notice).font(.footnote) }
@@ -134,6 +163,7 @@ struct GGGSettings: View {
                 key = provisionedKey
                 if let account = store.account {
                     environment = account.environment
+                    endpoint = account.baseURL ?? account.environment.server
                     tenant = account.tenant
                     username = account.username
                 }
@@ -158,6 +188,13 @@ struct GGGSettings: View {
                 .disabled(options.visible == [panel] && editing == .inactive)
             }
             .onMove { source, target in options.order.move(fromOffsets: source, toOffset: target) }
+            Picker("Giá xăng dầu", selection: $fuelRegion) {
+                Text("Vùng 1").tag(1)
+                Text("Vùng 2").tag(2)
+            }.onChange(of: fuelRegion) { _ in
+                WidgetCenter.shared.reloadTimelines(ofKind: "GGG")
+                WidgetCenter.shared.reloadTimelines(ofKind: "GGG2")
+            }
             Picker("Tự chuyển thẻ", selection: $options.minutesPerPage) {
                 ForEach(SlideOptions.minutes, id: \.self) { value in
                     Text(value == 0 ? "Tắt" : "\(value) phút").tag(value)
@@ -172,7 +209,7 @@ struct GGGSettings: View {
                 }.accessibilityIdentifier("gggReorder")
             }
         } footer: {
-            Text("iOS quyết định thời điểm chuyển thực tế. Tối đa 3 ticket theo hạn xử lý lần lượt xuất hiện trên widget.")
+            Text("iOS quyết định thời điểm chuyển thực tế. Giá tham khảo từ VietFuelAPI. US AQI và PM2.5 ước tính từ Open-Meteo · CAMS ENSEMBLE.")
         }
     }
 
@@ -189,7 +226,7 @@ struct GGGSettings: View {
                             .tag(position)
                     }
                 }.tabViewStyle(.page(indexDisplayMode: .never)).frame(height: 72)
-                PageDots(pages: pages, selected: page)
+                PageDots(pages: pages, selected: page, airBand: store.board.air?.band)
                     .onChange(of: page) { value in
                         BoardStorage.select(value)
                         WidgetCenter.shared.reloadTimelines(ofKind: "GGG")
@@ -200,6 +237,7 @@ struct GGGSettings: View {
 
     private func message(_ code: Int) -> String {
         switch code {
+        case -1: return "Phản hồi không đúng định dạng JSON. Kiểm tra địa chỉ API NDA."
         case 401: return "401 · Kiểm tra môi trường, API key, tenant và username."
         case 403: return "403 · Nhờ quản trị viên kiểm tra quyền truy cập."
         case 404: return "404 · Kiểm tra API và liên kết hồ sơ nhân viên."
@@ -218,6 +256,7 @@ struct GGGSettings: View {
             try store.replace(account)
             error = ""
             key = ""
+            endpoint = account?.baseURL ?? environment.server
             tenant = account?.tenant ?? ""
             username = account?.username ?? ""
             if account != nil { sync() }

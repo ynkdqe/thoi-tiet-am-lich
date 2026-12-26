@@ -6,6 +6,8 @@ import com.mrwind.vn.R
 internal enum class Slide(val title: String, val layout: Int, val color: Int) {
     GOLD("Giá vàng", R.layout.daily_page_gold, R.color.daily_amber_accent),
     RATES("Tỉ giá", R.layout.daily_page_rates, R.color.daily_blue_accent),
+    AIR("Chất lượng không khí", R.layout.daily_page_air, R.color.daily_green_accent),
+    FUEL("Giá xăng dầu", R.layout.daily_page_fuel, R.color.daily_amber_accent),
     ATTENDANCE("Chấm công", R.layout.daily_page_attendance, R.color.daily_green_accent),
     TICKETS("Ticket công việc", R.layout.daily_page_tickets, R.color.daily_purple_accent)
 }
@@ -15,7 +17,8 @@ internal data class Page(val slide: Slide, val ticket: Int = 0)
 internal data class SlideSettings(
     val order: List<Slide> = Slide.entries,
     val hidden: Set<Slide> = emptySet(),
-    val seconds: Int = 5
+    val seconds: Int = 5,
+    val region: Int = 1
 ) {
     val visible get() = order.filterNot(hidden::contains)
 
@@ -39,7 +42,7 @@ internal data class SlideSettings(
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
             .putString("order", order.joinToString(",") { it.name })
             .putStringSet("hidden", hidden.map { it.name }.toSet())
-            .putInt("seconds", seconds).apply()
+            .putInt("region", region).putInt("seconds", seconds).apply()
         DailyWidget.updateAll(context)
     }
 
@@ -58,7 +61,7 @@ internal data class SlideSettings(
         fun read(context: Context): SlideSettings {
             val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
             return restore(prefs.getString("order", "").orEmpty(), prefs.getStringSet("hidden", null).orEmpty(),
-                prefs.getInt("seconds", 5))
+                prefs.getInt("seconds", 5)).copy(region = if (prefs.getInt("region", 1) == 2) 2 else 1)
         }
     }
 }

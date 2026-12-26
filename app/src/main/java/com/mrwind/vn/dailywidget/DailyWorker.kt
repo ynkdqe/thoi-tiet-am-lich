@@ -59,6 +59,7 @@ class DailyWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
     override suspend fun doWork(): Result = lock.withLock {
         val manual = inputData.getBoolean("manual", false)
         NdaWorker.enqueue(applicationContext, replace = manual)
+        Feed.entries.forEach { it.enqueue(applicationContext, manual) }
         // A header tap already refreshes weather in LocationRefreshActivity (foreground GPS).
         coroutineScope {
             if (!manual) launch(Dispatchers.IO) {

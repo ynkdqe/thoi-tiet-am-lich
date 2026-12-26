@@ -9,6 +9,10 @@ enum BoardStorage {
     }
     private static var defaults: UserDefaults { group.flatMap { UserDefaults(suiteName: $0) } ?? .standard }
 
+    static var fuelRegion: Int {
+        get { defaults.integer(forKey: "ggg-fuel-region") == 2 ? 2 : 1 }
+    }
+
     static var smallRotation: SmallRotation {
         get {
             if let data = defaults.data(forKey: "ggg2-rotation"),
@@ -23,10 +27,11 @@ enum BoardStorage {
     static var settings: SlideOptions {
         get {
             guard let data = defaults.data(forKey: "ggg-options"),
-                  let value = try? JSONDecoder().decode(SlideOptions.self, from: data),
-                  value.order.count == Panel.allCases.count, Set(value.order) == Set(Panel.allCases),
+                  var value = try? JSONDecoder().decode(SlideOptions.self, from: data),
+                  value.order.count == Set(value.order).count,
                   !value.visible.isEmpty, SlideOptions.minutes.contains(value.minutesPerPage)
             else { return SlideOptions() }
+            value.addMissingPanels()
             return value
         }
         set {
@@ -56,11 +61,15 @@ struct SlidePosition: Hashable {
 
 struct SlideOptions: Codable, Equatable {
     static let minutes = [0, 5, 10, 15, 30]
-    var order: [Panel] = [.gold, .rates, .attendance, .tickets]
+    var order: [Panel] = [.gold, .rates, .air, .fuel, .attendance, .tickets]
     var hidden = Set<Panel>()
     var minutesPerPage = 30
     var visible: [Panel] { order.filter { !hidden.contains($0) } }
     var interval: TimeInterval { TimeInterval(minutesPerPage * 60) }
+
+    mutating func addMissingPanels() {
+        for panel in Panel.allCases where !order.contains(panel) { order.append(panel) }
+    }
 
     func pages(_ board: Dashboard) -> [SlidePosition] {
         visible.flatMap { panel -> [SlidePosition] in
@@ -85,7 +94,8 @@ struct Rotation: Codable {
 }
 
 enum SmallPage: Int, Codable, CaseIterable {
-    case calendar, weather, gold, rates, attendance, tickets
+    case calendar, weather, gold, rates, attendance, tickets, air, fuel
+    static let allCases: [SmallPage] = [.calendar, .weather, .air, .gold, .rates, .fuel, .attendance, .tickets]
 }
 
 struct SmallRotation: Codable {
@@ -94,6 +104,6 @@ struct SmallRotation: Codable {
 
     func current(at date: Date, interval: TimeInterval, advance: Int = 0) -> SmallPage {
         let steps = interval > 0 ? Int(max(0, date.timeIntervalSince(start)) / interval) : 0
-        return SmallPage.allCases[(page.rawValue + steps + advance) % SmallPage.allCases.count]
+        return SmallPage.allCases[((SmallPage.allCases.firstIndex(of: page) ?? 0) + steps + advance) % SmallPage.allCases.count]
     }
 }

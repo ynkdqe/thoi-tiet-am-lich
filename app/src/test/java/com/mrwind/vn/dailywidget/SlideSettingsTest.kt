@@ -7,8 +7,8 @@ import org.junit.Test
 class SlideSettingsTest {
     @Test fun tappedPageDeterminesDestinationAfterAutoFlipOrReordering() {
         val compact = SmallPage.entries
-        assertEquals(listOf(1, 2, 3, 4, 5, 0), compact.indices.map { nextPage(it, compact.size) })
-        val pages = SlideSettings.restore("TICKETS,GOLD", setOf("RATES", "ATTENDANCE"), 0).pages(3)
+        assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 0), compact.indices.map { nextPage(it, compact.size) })
+        val pages = SlideSettings.restore("TICKETS,GOLD", setOf("RATES", "ATTENDANCE", "AIR", "FUEL"), 0).pages(3)
         assertEquals(listOf(Page(Slide.TICKETS, 1), Page(Slide.TICKETS, 2), Page(Slide.GOLD), Page(Slide.TICKETS)),
             pages.indices.map { pages[nextPage(it, pages.size)!!] })
         assertNull(nextPage(0, 1))
@@ -30,8 +30,13 @@ class SlideSettingsTest {
         assertEquals(Slide.entries.toList(), prefs.move(1, 0).visible)
         val manual = SlideSettings.restore("TICKETS", setOf("RATES"), 0)
         assertEquals(0, manual.seconds)
-        assertEquals(4, manual.pages(2).size)
+        assertEquals(6, manual.pages(2).size)
         assertEquals(Slide.TICKETS, manual.visible.first())
+    }
+
+    @Test fun legacyOrderKeepsHiddenSlidesAndAddsFeeds() {
+        val migrated = SlideSettings.restore("RATES,TICKETS,GOLD,ATTENDANCE", setOf("GOLD"), 10)
+        assertEquals(listOf(Slide.RATES, Slide.TICKETS, Slide.ATTENDANCE, Slide.AIR, Slide.FUEL), migrated.visible)
     }
 
     @Test fun ticketsRetainTotalAndReadPreviousCache() {

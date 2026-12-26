@@ -72,6 +72,13 @@ open class DailyWidget : AppWidgetProvider() {
     }
 
     companion object {
+        internal fun weatherChanged(context: Context) {
+            val manager = AppWidgetManager.getInstance(context)
+            if (listOf(DailyWidget::class.java, CompactDailyWidget::class.java).any {
+                    manager.getAppWidgetIds(ComponentName(context, it)).isNotEmpty()
+                }) Feed.AIR.enqueue(context)
+        }
+
         fun updateAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
             render(context, manager, manager.getAppWidgetIds(ComponentName(context, DailyWidget::class.java)))

@@ -4,6 +4,7 @@ import com.mrwind.vn.dailywidget.data.*
 import java.time.Instant
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.encodeToString
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Protocol
 import okhttp3.Request
@@ -18,13 +19,46 @@ class NdaApiTest {
     private val times = """{"date":"$day","checkIn":"${day}T01:30:00Z","checkOut":"2026-12-22T00:15:00Z","isLate":false}"""
     private val tickets = """{"totalCount":3000000000,"items":[{"id":9,"code":" TK-1 ","title":"Việc","dueDate":null}]}"""
 
-    private fun repos(handler: (Request) -> Pair<Int, String>): DailyRepositories {
+    private fun repos(profile: NdaConfig = config, handler: (Request) -> Pair<Int, String>): DailyRepositories {
         val http = InternalApis.client.newBuilder().addInterceptor {
             val (code, body) = handler(it.request())
             Response.Builder().request(it.request()).protocol(Protocol.HTTP_1_1)
                 .code(code).message("test").body(body.toResponseBody("application/json".toMediaType())).build()
         }.build()
-        return InternalApis.repositories(config, day, http)
+        return InternalApis.repositories(profile, day, http)
+    }
+
+    @Test fun legacyProductionAndSavedCustomServerRouteBothRequests() = runBlocking {
+        val legacy = dailyJson.decodeFromString<NdaConfig>(
+            """{"environment":"Production","tenant":"Test","username":"demo","key":"${config.key}"}""")
+        assertEquals("https://admin.gggnda.tech/", legacy.baseUrl)
+        val custom = NdaConfig(legacy.environment, legacy.tenant, legacy.username, legacy.key,
+            NdaConfig.normalizeEndpoint(" NDA.example.org:8443/Team "))
+        val restored = dailyJson.decodeFromString<NdaConfig>(dailyJson.encodeToString(custom))
+        assertEquals("https://nda.example.org:8443/Team/", restored.baseUrl)
+        for (profile in listOf(legacy, restored)) {
+            val urls = mutableListOf<String>()
+            repos(profile) {
+                urls.add(it.url.toString().substringBefore('?'))
+                200 to if (it.url.encodedPath.endsWith("attendance")) times else tickets
+            }.refresh(DailyData(), day)
+            assertEquals(listOf("attendance", "tickets/pending").map { profile.baseUrl + "api/widgets/" + it }, urls)
+        }
+    }
+
+    @Test fun rejectsAmbiguousOrInsecureServers() {
+        assertEquals(NdaEnvironment.Production.url, NdaConfig.normalizeEndpoint("HTTPS://ADMIN.GGGNDA.TECH:443/"))
+        for (invalid in listOf("", "http://nda.example", "user@nda.example", "nda.example?x=1",
+            "https://nda.example#test", "nda.example:99999", "nda.example/../a", "nda.example/%2f",
+            "nda.example//api", "nda.example\\other.example", "bad host.example")) {
+            assertNull(invalid, NdaConfig.normalizeEndpoint(invalid))
+        }
+    }
+
+    @Test fun htmlIsNotAcceptedAsWorkData() = runBlocking {
+        val data = repos { 200 to "<html>NDA</html>" }.refresh(DailyData(), day)
+        assertEquals(mapOf("attendance" to -1, "tickets" to -1), data.errors)
+        assertTrue(ndaError(-1).contains("API NDA"))
     }
 
     @Test fun requestContractAndMapping() = runBlocking {

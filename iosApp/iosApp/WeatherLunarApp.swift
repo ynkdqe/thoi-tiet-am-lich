@@ -1,3 +1,4 @@
+import Combine
 import CoreLocation
 import Shared
 import SwiftUI
@@ -35,6 +36,9 @@ struct WeatherLunarApp: App {
                     .tabItem { Label("GGG", systemImage: "square.grid.2x2") }.tag(2)
             }
             .tint(.teal)
+            .onReceive(NotificationCenter.default.publisher(for: .gggWeatherSaved)) { _ in
+                Task { await store.weatherChanged() }
+            }
             .onOpenURL { url in
                 guard url.scheme == "weatherlunar" else { return }
                 switch url.host {
@@ -85,6 +89,10 @@ private struct WeatherView: UIViewControllerRepresentable {
     func updateUIViewController(_ controller: UIViewController, context: Context) {}
 }
 
+private extension Notification.Name {
+    static let gggWeatherSaved = Notification.Name("gggWeatherSaved")
+}
+
 private final class AppHost: NSObject, IosHost {
     private let location = LocationService()
     private let cache = WeatherFile(url: URL.applicationSupportDirectory.appendingPathComponent("weather.json"))
@@ -94,6 +102,7 @@ private final class AppHost: NSObject, IosHost {
     func writeCache(json: String) {
         do {
             try cache.write(json)
+            NotificationCenter.default.post(name: .gggWeatherSaved, object: nil)
         } catch {
             Logger().error("Cannot persist weather cache")
         }

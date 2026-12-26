@@ -4,12 +4,12 @@ import Foundation
 final class DashboardTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1738081800)
 
-    func testSmallRotationIncludesAllSixPages() {
+    func testSmallRotationIncludesAllEightPages() {
         let rotation = SmallRotation(page: .calendar, start: now)
-        let sequence = (0...6).map { step in
+        let sequence = (0...8).map { step in
             rotation.current(at: now.addingTimeInterval(Double(step * 300)), interval: 300)
         }
-        XCTAssertEqual(sequence, [.calendar, .weather, .gold, .rates, .attendance, .tickets, .calendar])
+        XCTAssertEqual(sequence, [.calendar, .weather, .air, .gold, .rates, .fuel, .attendance, .tickets, .calendar])
         XCTAssertEqual(rotation.current(at: now.addingTimeInterval(300), interval: 0), .calendar)
         XCTAssertEqual(rotation.current(at: now, interval: 0, advance: 1), .weather)
     }
@@ -26,7 +26,7 @@ final class DashboardTests: XCTestCase {
         let rotation = Rotation(panel: .gold, start: now)
         let pages = SlideOptions().pages(board)
         XCTAssertEqual(rotation.page(at: midnight, pages: pages, interval: 1800).panel, .rates)
-        XCTAssertEqual(rotation.page(at: now.addingTimeInterval(7200), pages: pages, interval: 1800).panel, .gold)
+        XCTAssertEqual(rotation.page(at: now.addingTimeInterval(10800), pages: pages, interval: 1800).panel, .gold)
         XCTAssertEqual(rotation.page(at: midnight, pages: pages, interval: 0).panel, .gold)
     }
 
@@ -36,11 +36,31 @@ final class DashboardTests: XCTestCase {
         board.tickets = PendingTasks(openCount: 8, ticketId: "#1", title: "Một",
             more: (2...6).map { TicketItem(ticketId: "#\($0)", title: "Việc \($0)") })
         var options = SlideOptions()
-        options.hidden = [.rates, .attendance]
+        options.hidden = [.rates, .attendance, .air, .fuel]
         XCTAssertEqual(options.pages(board).map(\.panel), [.gold, .tickets, .tickets, .tickets])
         XCTAssertEqual(board.summary.tickets?.rows.count, 3)
         XCTAssertEqual(board.line(.tickets, at: now, ticket: 1).text, "Việc 2")
         XCTAssertEqual(board.line(.tickets, at: now, ticket: 1).badge, "#2")
+    }
+
+    func testPublicFeedsAndOldPreferences() throws {
+        var options = SlideOptions()
+        options.order = [.tickets, .gold, .rates, .attendance]
+        options.hidden = [.rates]
+        options.addMissingPanels()
+        XCTAssertEqual(options.visible, [.tickets, .gold, .attendance, .air, .fuel])
+        var board = Dashboard()
+        board.air = AirReading(aqi: 82, pm25: nil, band: 1, label: "Trung bình", advice: "Nếu nhạy cảm, chú ý khi vận động")
+        board.fuel = FuelSheet(date: "2026-12-24", rows: [.init(label: "E5 RON 92-II", region1: 17900, region2: nil)])
+        board.saved = [.air: now, .fuel: now]
+        let restored = try JSONDecoder().decode(Dashboard.self, from: JSONEncoder().encode(board.summary))
+        XCTAssertEqual(restored.line(.air, at: now).badge, "US AQI 82")
+        XCTAssertEqual(restored.fuel?.rows.first?.amount(2), "—")
+        XCTAssertEqual(restored.line(.air, at: now).second, board.air?.advice)
+        XCTAssertNil(restored.line(.air, at: now.addingTimeInterval(3600)).second)
+        XCTAssertTrue(restored.line(.air, at: now.addingTimeInterval(3600)).stale)
+        XCTAssertFalse(restored.line(.fuel, at: now.addingTimeInterval(3600)).stale)
+        XCTAssertTrue(restored.line(.fuel, at: now.addingTimeInterval(14400)).stale)
     }
 
     func testHolidayAndMissingPunches() {
@@ -97,6 +117,27 @@ final class DashboardTests: XCTestCase {
         board.version = 99
         try JSONEncoder().encode(board).write(to: file)
         XCTAssertNil(Dashboard.load(file).rates)
+    }
+
+    func testLegacyProductionAndCustomServer() throws {
+        let json = #"{"environment":"Production","tenant":"Test","username":"demo","key":"\#(UUID().uuidString)"}"#
+        var account = try JSONDecoder().decode(Account.self, from: Data(json.utf8))
+        XCTAssertEqual(account.baseURL, "https://admin.gggnda.tech/")
+        XCTAssertEqual(try account.request(.tickets, day: "2026-12-21").url?.host, "admin.gggnda.tech")
+        account.endpoint = " NDA.example.org:8443/Team "
+        let saved = try JSONDecoder().decode(Account.self, from: JSONEncoder().encode(account))
+        XCTAssertEqual(saved.baseURL, "https://nda.example.org:8443/Team/")
+        for panel in [Panel.attendance, .tickets] {
+            let url = try XCTUnwrap(saved.request(panel, day: "2026-12-21").url)
+            XCTAssertEqual(url.host, "nda.example.org")
+            XCTAssertEqual(url.port, 8443)
+            XCTAssertEqual(url.path, panel == .attendance ? "/Team/api/widgets/attendance" : "/Team/api/widgets/tickets/pending")
+        }
+        for value in ["", "http://nda.example", "user@nda.example", "nda.example?key=123",
+                      "nda.example#part", "nda.example:99999", "nda.example/../a", "nda.example//api"] {
+            account.endpoint = value
+            XCTAssertThrowsError(try account.request(.attendance, day: "2026-12-21"))
+        }
     }
 
     func testRequestEncodingAndKeyIsolation() throws {

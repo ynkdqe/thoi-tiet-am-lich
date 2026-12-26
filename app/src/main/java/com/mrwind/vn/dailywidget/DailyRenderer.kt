@@ -1,5 +1,6 @@
 package com.mrwind.vn.dailywidget
 
+import com.mrwind.shared.dashboard.airAdvice
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -55,9 +56,10 @@ object DailyRenderer : StyleRenderer {
         val canvas = Canvas(bitmap)
         canvas.scale(density, density)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = context.getColor(color) }
-        var x = (64f - 14f - (count - 1) * 9f) / 2
+        val step = if (count > 6) 7f else 9f
+        var x = (64f - 14f - (count - 1) * step) / 2
         repeat(count) { i ->
-            val width = if (i == selected) 14f else 6f
+            val width = if (i == selected) 14f else step - 3f
             paint.alpha = if (i == selected) 255 else 90
             canvas.drawRoundRect(x, 0f, x + width, 6f, 3f, 3f, paint)
             x += width + 3
@@ -116,9 +118,26 @@ object DailyRenderer : StyleRenderer {
         pages.forEachIndexed { index, page ->
             val card = RemoteViews(context.packageName, page.slide.layout)
             with(card) {
+                val air = if (page.slide == Slide.AIR) Feed.air(context) else null
+                val style = AirStyle.forBand(air?.band)
+                val accent = if (page.slide == Slide.AIR) style.accent else page.slide.color
                 if (pages.size == 1) setViewVisibility(R.id.daily_dots, View.GONE)
-                else setImageViewBitmap(R.id.daily_dots, dots(context, page.slide.color, pages.size, index))
+                else setImageViewBitmap(R.id.daily_dots, dots(context, accent, pages.size, index))
                 when (page.slide) {
+                    Slide.FUEL -> bindFuel(context, settings.region, false)
+                    Slide.AIR -> {
+                        setInt(R.id.air_container, "setBackgroundResource", style.background)
+                        applyAirAccent(context, accent, R.id.air_icon, R.id.air_index)
+                        val stale = Feed.AIR.stale(context)
+                        if (air != null && !stale) {
+                            setTextViewText(R.id.air_advice, airAdvice(air.band))
+                            setViewVisibility(R.id.air_advice, View.VISIBLE)
+                        } else setViewVisibility(R.id.air_advice, View.GONE)
+                        setTextViewText(R.id.air_title, air?.label ?: "Chất lượng không khí")
+                        setTextViewText(R.id.air_index, air?.let { "US AQI ${it.aqi}" } ?: "—")
+                        setTextViewText(R.id.air_detail, if (cache.airKey() == null) "Chọn địa điểm thời tiết"
+                            else air?.let { label(it.pmLabel(), stale) } ?: unknown)
+                    }
                     Slide.RATES -> {
                         val money = NumberFormat.getNumberInstance(Locale.forLanguageTag("vi-VN")).apply {
                             maximumFractionDigits = 2

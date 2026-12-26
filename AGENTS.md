@@ -31,9 +31,10 @@ Giữ các chức năng Android hiện có. Bản iPhone đầu tiên tập trun
 ## Phiên bản mỗi lần build
 
 - Từ lần build tiếp theo, trước mỗi lần tạo bản cài đặt mới (debug hoặc release), tăng thành phần cuối của phiên bản hiển thị lên 1 trên nền tảng được build. Ví dụ Android đi từ `13.8` lên `13.9` rồi `13.10`. Các lệnh chỉ chạy test, lint hoặc đồng bộ dự án giữ nguyên phiên bản.
-- Android dùng `versionName` và tăng `versionCode` trong [app/build.gradle.kts](app/build.gradle.kts). Khi build release bằng GitHub Actions, [build_apk.yml](.github/workflows/build_apk.yml) ghi đè `versionCode` bằng số lần chạy. Kiểm tra mã thực tế trong APK trước khi bàn giao.
+- Android dùng `versionName` và tăng `versionCode` trong [app/build.gradle.kts](app/build.gradle.kts). Khi build release bằng GitHub Actions, [build_apk.yml](.github/workflows/build_apk.yml) cộng số lần chạy vào `versionCode` của dự án qua `ciBuildNumber`. Kiểm tra mã thực tế trong APK trước khi bàn giao.
 - iOS tăng `MARKETING_VERSION` và `CURRENT_PROJECT_VERSION` trong [iosApp/project.yml](iosApp/project.yml) cho cả ứng dụng và widget rồi sinh lại dự án bằng XcodeGen.
-- Khi bàn giao, báo phiên bản hiển thị và số build thực tế của từng bản cài đặt.
+- Đặt tên file cài đặt bàn giao theo mẫu `<TênApp>_V<phiên bản>.<đuôi>`, ví dụ `GGG_V13.10.apk` hoặc `GGG_V1.1.ipa`. Lấy đúng phiên bản hiển thị của bản cài đặt, giữ nguyên các chữ số như `13.10`. Tách thư mục debug và release để tránh nhầm bản.
+- Khi bàn giao, báo phiên bản hiển thị và số build thực tế của từng bản cài đặt. Chỉ đổi tên hoặc sao chép bản đã build thì giữ nguyên phiên bản.
 
 ## Kiểm tra và bàn giao
 
