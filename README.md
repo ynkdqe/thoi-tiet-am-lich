@@ -17,7 +17,9 @@ APK để cài nằm ở `app/build/outputs/installers/debug/` và có tên theo
 
 Khi push vào `main` hoặc chạy **Build Release APK** thủ công, workflow chạy kiểm thử JVM và đóng gói bằng Gradle Wrapper. Mã bản dựng trên CI bằng `versionCode` trong dự án cộng số lần chạy workflow. Tên phiên bản lấy từ `app/build.gradle.kts`.
 
-- Khi chưa có thông tin ký, tải artifact **GGG-APK-unsigned**. File `GGG_V<phiên bản>-unsigned.apk` chưa cài trực tiếp được. Ký bằng khóa phát hành cũ trước khi phân phối.
+- Để cài thử khi chưa có khóa release, tải **GGG-APK-debug** từ lần chạy trên `main`, giải nén rồi mở `GGG_V<phiên bản>.apk`. Bản này dùng khóa Debug cố định để nâng cấp từ bản thử cùng chữ ký. Chỉ dùng nội bộ.
+- Workflow tạo thêm bản Debug khi cả bốn secret release đều trống và có secret `GGG_DEBUG_KEYSTORE_BASE64`. Keystore Debug dùng alias và mật khẩu mặc định của Android. Đặt biến repository `GGG_DEBUG_CERT_SHA256` thành 64 ký tự hex SHA-256 của chứng chỉ Debug đã dùng. Nếu chữ ký không khớp, CI dừng trước khi tải APK lên. Giới hạn quyền sửa workflow và truy cập artifact.
+- Bản release chưa ký vẫn nằm trong artifact **GGG-APK-unsigned**. File `GGG_V<phiên bản>-unsigned.apk` chưa cài trực tiếp được. Ký bằng khóa phát hành cũ trước khi phân phối.
 - Để nhận **GGG-APK-signed**, cấu hình đủ bốn repository secrets `RELEASE_KEYSTORE_BASE64` (nội dung keystore cũ mã hóa Base64), `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS` và `RELEASE_KEY_PASSWORD`. Workflow kiểm tra keystore, ký bằng apksigner và xác minh chữ ký trước khi tải lên.
 - Nếu thiếu một phần cấu hình hoặc ký lỗi, workflow dừng và không tải APK lên. Không đưa keystore hoặc mật khẩu vào Git. File mapping của R8 nằm trong artifact riêng theo số lần chạy.
 

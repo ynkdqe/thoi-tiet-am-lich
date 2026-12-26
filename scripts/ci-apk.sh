@@ -28,7 +28,7 @@ case "$1" in
   check)
     echo "mode=$mode" >> "$GITHUB_OUTPUT"
     if [[ $mode == unsigned ]]; then
-      echo "::warning::Signing secrets are absent. Only an unsigned APK will be uploaded."
+      echo "::warning::Release signing secrets are absent. The release artifact will be unsigned."
     fi
     ;;
   package)
