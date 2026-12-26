@@ -45,9 +45,14 @@ struct GGGSettings: View {
                 } header: {
                     Text("Widget GGG")
                 } footer: {
+                    #if GGG_SIDELOAD
+                    Text("Các tùy chọn này chỉ áp dụng trong ứng dụng. Widget (nếu có) tự tải dữ liệu công khai và dùng vị trí của iPhone. Để cấp quyền, chọn định vị trên Trang chủ rồi cho phép widget sử dụng vị trí.")
+                    #else
                     Text("Vuốt để chọn thẻ trên widget. Giờ công và tên ticket có thể hiện trên màn hình chính.")
+                    #endif
                 }
                 slideEditor
+                #if !GGG_SIDELOAD
                 Section("GGG 2 · 2×2") {
                     Button("Chuyển trang GGG 2") {
                         let now = Date()
@@ -58,6 +63,7 @@ struct GGGSettings: View {
                     Text("Tám trang cố định, dùng chung thời gian tự chuyển. Chấm công và số ticket vẫn hiện khi bạn ẩn thẻ trên GGG.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
+                #endif
                 Section {
                     Picker("Môi trường", selection: Binding(get: { environment }, set: { option in
                         guard option != environment else { return }

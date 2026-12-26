@@ -2,10 +2,17 @@ import Foundation
 
 enum BoardStorage {
     static var group: String? { Bundle.main.object(forInfoDictionaryKey: "WeatherAppGroup") as? String }
-    static var file: URL? {
+    static var folder: URL? {
+        #if GGG_SIDELOAD
+        // Each process owns its own cache. No container entitlement is required.
+        return URL.applicationSupportDirectory
+        #else
         guard let group else { return nil }
-        return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)?
-            .appendingPathComponent("ggg-summary.json")
+        return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
+        #endif
+    }
+    static var file: URL? {
+        folder?.appendingPathComponent("ggg-summary.json")
     }
     private static var defaults: UserDefaults { group.flatMap { UserDefaults(suiteName: $0) } ?? .standard }
 
@@ -26,6 +33,9 @@ enum BoardStorage {
 
     static var settings: SlideOptions {
         get {
+            #if GGG_STANDALONE_WIDGET
+            return SlideOptions(hidden: [.attendance, .tickets])
+            #else
             guard let data = defaults.data(forKey: "ggg-options"),
                   var value = try? JSONDecoder().decode(SlideOptions.self, from: data),
                   value.order.count == Set(value.order).count,
@@ -33,6 +43,7 @@ enum BoardStorage {
             else { return SlideOptions() }
             value.addMissingPanels()
             return value
+            #endif
         }
         set {
             defaults.set(try? JSONEncoder().encode(newValue), forKey: "ggg-options")
@@ -95,7 +106,13 @@ struct Rotation: Codable {
 
 enum SmallPage: Int, Codable, CaseIterable {
     case calendar, weather, gold, rates, attendance, tickets, air, fuel
-    static let allCases: [SmallPage] = [.calendar, .weather, .air, .gold, .rates, .fuel, .attendance, .tickets]
+    static var allCases: [SmallPage] {
+        #if GGG_STANDALONE_WIDGET
+        return [.calendar, .weather, .air, .gold, .rates, .fuel]
+        #else
+        return [.calendar, .weather, .air, .gold, .rates, .fuel, .attendance, .tickets]
+        #endif
+    }
 }
 
 struct SmallRotation: Codable {

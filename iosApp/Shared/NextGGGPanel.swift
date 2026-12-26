@@ -1,3 +1,4 @@
+#if !GGG_SIDELOAD || GGG_STANDALONE_WIDGET
 import Foundation
 import WidgetKit
 import AppIntents
@@ -31,3 +32,4 @@ struct NextSmallPage: AppIntent {
         return .result()
     }
 }
+#endif

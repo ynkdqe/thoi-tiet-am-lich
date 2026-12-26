@@ -118,14 +118,12 @@ private final class AppHost: NSObject, IosHost {
         }
     }
 
-    func locate(callback: @escaping (KotlinDouble, KotlinDouble) -> KotlinUnit,
-                failure: @escaping () -> KotlinUnit) {
+    func locate(request: IosLocationRequest) {
         location.request { coordinate in
             if let coordinate {
-                _ = callback(KotlinDouble(value: coordinate.latitude),
-                             KotlinDouble(value: coordinate.longitude))
+                request.success(latitude: coordinate.latitude, longitude: coordinate.longitude)
             } else {
-                _ = failure()
+                request.unavailable()
             }
         }
     }

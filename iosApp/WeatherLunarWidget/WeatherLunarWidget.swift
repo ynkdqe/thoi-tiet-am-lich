@@ -16,10 +16,19 @@ private struct Provider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<WidgetEntry>) -> Void) {
+        #if GGG_STANDALONE_WIDGET
+        Task { @MainActor in
+            await WidgetSources.shared.refresh()
+            let now = Date()
+            let entries = WeatherFile.widget?.snapshot()?.entries(from: now) ?? [.empty(now)]
+            completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(1800))))
+        }
+        #else
         let now = Date()
         let entries = WeatherFile.widget?.snapshot()?.entries(from: now) ?? [.empty(now)]
         // A refresh in the app asks WidgetCenter to replace this offline timeline.
         completion(Timeline(entries: entries, policy: .never))
+        #endif
     }
 }
 
@@ -65,7 +74,7 @@ private struct WeatherCard: View {
             VStack(spacing: 8) {
                 Label("Thời tiết và Âm lịch", systemImage: "cloud.moon.fill")
                     .font(.headline)
-                Text("Mở ứng dụng để cập nhật thời tiết và lịch âm.")
+                Text("Mở GGG, chọn định vị và cho phép widget dùng vị trí.")
                     .font(.subheadline)
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.secondary)

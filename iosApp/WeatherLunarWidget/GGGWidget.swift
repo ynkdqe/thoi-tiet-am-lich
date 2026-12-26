@@ -22,7 +22,14 @@ private struct BoardProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<BoardEntry>) -> Void) {
+        #if GGG_STANDALONE_WIDGET
+        Task { @MainActor in
+            await WidgetSources.shared.refresh()
+            completion(Timeline(entries: entries(), policy: .after(Date().addingTimeInterval(1800))))
+        }
+        #else
         completion(Timeline(entries: entries(), policy: .atEnd))
+        #endif
     }
 
     private func entries() -> [BoardEntry] {
@@ -89,7 +96,7 @@ struct GGGWidget: Widget {
             .boardSurface()
         }
         .configurationDisplayName("GGG")
-        .description("Thời tiết, lịch âm, AQI, vàng, tỉ giá, xăng dầu, chấm công và ticket.")
+        .description("Thời tiết, lịch âm, AQI, vàng, tỉ giá và xăng dầu.")
         .supportedFamilies([.systemMedium])
     }
 }
@@ -132,7 +139,7 @@ private struct GoldContent: View {
                 }
                 if let world = line.second { Text(world).foregroundStyle(.secondary) }
             } else {
-                Text("Mở ứng dụng để tải bảng giá.")
+                Text("Chưa tải được bảng giá.")
             }
         }
         .font(.caption.bold()).lineLimit(1).minimumScaleFactor(0.75)
@@ -154,7 +161,7 @@ struct SmallGGGWidget: Widget {
             .boardSurface()
         }
         .configurationDisplayName("GGG 2")
-        .description("Lịch, thời tiết, AQI, vàng, tỉ giá, xăng dầu, chấm công và số ticket cần xử lý.")
+        .description("Lịch, thời tiết, AQI, vàng, tỉ giá và xăng dầu.")
         .supportedFamilies([.systemSmall])
     }
 }

@@ -10,10 +10,31 @@ import kotlinx.datetime.Clock
 import kotlinx.datetime.TimeZone
 import platform.UIKit.UIViewController
 
-interface IosHost : HomeHost
+interface IosHost {
+    fun readCache(): String?
+    fun writeCache(json: String)
+    fun updateWidget(json: String)
+    fun locate(request: IosLocationRequest)
+}
+
+class IosLocationRequest internal constructor(
+    private val callback: (Double, Double) -> Unit,
+    private val failure: () -> Unit
+) {
+    fun success(latitude: Double, longitude: Double) = callback(latitude, longitude)
+    fun unavailable() = failure()
+}
+
+private class NativeHost(private val host: IosHost) : HomeHost {
+    override fun readCache() = host.readCache()
+    override fun writeCache(json: String) = host.writeCache(json)
+    override fun updateWidget(json: String) = host.updateWidget(json)
+    override fun locate(callback: (Double, Double) -> Unit, failure: () -> Unit) =
+        host.locate(IosLocationRequest(callback, failure))
+}
 
 fun mainViewController(host: IosHost): UIViewController =
-    ComposeUIViewController { Home(host) }
+    ComposeUIViewController { Home(androidx.compose.runtime.remember(host) { NativeHost(host) }) }
 
 // Refresh the saved place only. Background tasks never request location permission.
 suspend fun refreshSavedWeather(host: IosHost) {

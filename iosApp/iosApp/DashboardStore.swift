@@ -139,22 +139,12 @@ final class DashboardStore: ObservableObject {
     }
 
     private func request(_ panel: Panel, day: String) throws -> URLRequest {
-        switch panel {
-        case .air:
-            guard let pair = airPlace?.split(separator: ","), pair.count == 2,
-                  let url = URL(string: "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=\(pair[0])&longitude=\(pair[1])&current=us_aqi,pm2_5")
-            else { throw URLError(.badURL) }
-            return URLRequest(url: url)
-        case .fuel:
-            return URLRequest(url: URL(string: "https://vietfuel-api.tranqui.workers.dev/api/fuel-prices")!, timeoutInterval: 45)
-        case .rates:
-            return URLRequest(url: URL(string: "https://portal.vietcombank.com.vn/Usercontrols/TVPortal.TyGia/pXML.aspx?b=68")!)
-        case .gold:
-            return URLRequest(url: URL(string: "https://www.vang.today/api/prices")!)
-        default:
+        if panel.personal {
             guard let account else { throw URLError(.userAuthenticationRequired) }
             return try account.request(panel, day: day)
         }
+        guard let url = panel.publicURL(location: airPlace) else { throw URLError(.badURL) }
+        return URLRequest(url: url, timeoutInterval: panel == .fuel ? 45 : 15)
     }
 
     private func accept(_ data: Data, panel: Panel, day: String) throws {
