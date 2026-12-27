@@ -13,6 +13,14 @@ Dùng JDK 17, Android SDK Platform 35, Build Tools 34.0.0, khai báo ANDROID_HOM
 
 APK để cài nằm ở `app/build/outputs/installers/debug/` và có tên theo phiên bản, ví dụ `GGG_V13.10.apk`. Bản release nằm trong `app/build/outputs/installers/release/`. File có đuôi `-unsigned.apk` cần được ký trước khi cài. Gradle giữ APK gốc trong `app/build/outputs/apk/` cho Android Studio và các script. Dùng máy thử hoặc trình giả lập riêng, tránh ghi đè ứng dụng đã cài vì mã ứng dụng Android giữ nguyên.
 
+## Tải bản cài từ GitHub Releases
+
+Mở [GGG Releases](https://github.com/ynkdqe/thoi-tiet-am-lich/releases/latest) bằng tài khoản có quyền đọc kho riêng tư. Trong **Assets**, chọn APK để cài trực tiếp trên Android hoặc chọn một trong hai IPA để ký qua Sideloadly. APK Debug chỉ dùng để thử nội bộ. Bản Lite không có widget.
+
+Sau khi hai workflow APK và IPA của cùng commit trên `main` thành công, **Publish GGG Release** kiểm tra các gói, tạo ghi chú từ tối đa 20 commit gần nhất kể từ tag trước và đăng ba file. Workflow ưu tiên APK ký Release, sau đó mới dùng bản Debug đã xác minh đúng chứng chỉ. APK chưa ký và mapping R8 chỉ nằm trong Actions.
+
+Tag theo phiên bản Android, ví dụ `v13.20`. Phải tăng phiên bản trước khi tạo bản cài mới. Nếu cần chạy lại bước đăng cho commit hiện tại, chọn **Actions → Publish GGG Release → Run workflow → main**. Cần có đủ artifact của hai lần build do push trên cùng commit. Workflow không ghi đè tag đã phát hành.
+
 ## IPA cho iPhone
 
 Trong **Actions → Build Sideloadly IPA**, tải artifact **GGG-IPA**. Bản thường có widget tự lấy vị trí, bản Lite chỉ có ứng dụng. Cả hai cần ký lại bằng Sideloadly. Xem [hướng dẫn cài đặt trên Windows](iosApp/README.md#cài-bằng-sideloadly-trên-windows).

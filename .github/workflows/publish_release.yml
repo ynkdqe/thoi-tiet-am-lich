@@ -1,0 +1,103 @@
+name: Publish GGG Release
+
+on:
+  workflow_run:
+    workflows: [Build Release APK, Build Sideloadly IPA]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: release-${{ github.event.workflow_run.head_sha || github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+    env:
+      TARGET: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Pair successful push builds on main
+        id: builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$TARGET" HEAD
+          for platform in apk ipa; do
+            run=$(gh run list --workflow "build_$platform.yml" --branch main --event push \
+              --commit "$TARGET" --limit 1 --json databaseId,conclusion \
+              --jq '.[] | select(.conclusion=="success") | .databaseId')
+            if [[ -z "$run" ]]; then
+              echo "Waiting for successful $platform build of $TARGET" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "$platform=$run" >> "$GITHUB_OUTPUT"
+          done
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - name: Download only the installable Android artifact and the iPhone pair
+        if: steps.builds.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK_RUN: ${{ steps.builds.outputs.apk }}
+          IPA_RUN: ${{ steps.builds.outputs.ipa }}
+        run: |
+          set -euo pipefail
+          names=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$APK_RUN/artifacts" --jq '.artifacts[] | select(.expired == false) | .name')
+          if grep -qx GGG-APK-signed <<< "$names"; then
+            mode=signed
+          elif grep -qx GGG-APK-debug <<< "$names"; then
+            mode=debug
+          else
+            echo "::error::No signed APK available. Unsigned APKs cannot be published."
+            exit 1
+          fi
+          echo "MODE=$mode" >> "$GITHUB_ENV"
+          gh run download "$APK_RUN" -n "GGG-APK-$mode" -D "$RUNNER_TEMP/android"
+          gh run download "$IPA_RUN" -n GGG-IPA -D "$RUNNER_TEMP/ios"
+      - name: Verify assets and prepare release notes
+        if: steps.builds.outputs.ready == 'true'
+        env:
+          DEBUG_CERT: ${{ vars.GGG_DEBUG_CERT_SHA256 }}
+        run: |
+          python3 scripts/test_release_assets.py
+          python3 scripts/release_assets.py
+      - name: Publish verified files without replacing an existing release
+        if: steps.builds.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if git rev-parse --verify --quiet "refs/tags/$TAG^{commit}" >/dev/null; then
+            [[ $(git rev-parse "refs/tags/$TAG^{commit}") == "$TARGET" ]] || {
+              echo "::error::Tag $TAG already belongs to a different commit. Increase the version."
+              exit 1
+            }
+            gh release view "$TAG" --json url --jq .url >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          latest=true
+          if [[ "$TARGET" != "$GITHUB_SHA" ]]; then latest=false; fi
+          gh release create "$TAG" --target "$TARGET" --title "GGG $TAG" \
+            --notes-file "$RUNNER_TEMP/notes.md" --latest="$latest" \
+            "$RUNNER_TEMP/android/$APK" "$RUNNER_TEMP/ios/$IPA" "$RUNNER_TEMP/ios/$LITE" \
+            >> "$GITHUB_STEP_SUMMARY"
