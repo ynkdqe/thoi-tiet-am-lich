@@ -12,7 +12,7 @@ struct NextGGGPanel: AppIntent {
         let now = Date()
         let options = BoardStorage.settings
         let pages = options.pages(BoardStorage.widgetBoard())
-        let next = BoardStorage.rotation.page(at: now, pages: pages, interval: options.interval, advance: 1)
+        let next = BoardStorage.rotation.page(at: now, pages: pages, interval: options.widgetInterval, advance: 1)
         BoardStorage.select(next, at: now)
         WidgetCenter.shared.reloadTimelines(ofKind: "GWeather")
         return .result()
@@ -26,7 +26,7 @@ struct NextSmallPage: AppIntent {
 
     func perform() async throws -> some IntentResult {
         let now = Date()
-        let page = BoardStorage.smallRotation.current(at: now, interval: BoardStorage.settings.interval, advance: 1)
+        let page = BoardStorage.smallRotation.current(at: now, interval: BoardStorage.settings.widgetInterval, advance: 1)
         BoardStorage.smallRotation = SmallRotation(page: page, start: now)
         WidgetCenter.shared.reloadTimelines(ofKind: "GWeather2")
         return .result()

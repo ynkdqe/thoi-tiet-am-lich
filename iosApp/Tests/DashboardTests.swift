@@ -35,6 +35,19 @@ final class DashboardTests: XCTestCase {
         XCTAssertEqual(denied.failures[.attendance], 403)
     }
 
+    func testSecondsPreviewAndBoundedWidgetTimeline() throws {
+        XCTAssertEqual(SlideOptions().secondsPerPage, 5)
+        XCTAssertEqual(SlideOptions.seconds, [0, 5, 10, 15, 30])
+        for seconds in SlideOptions.seconds {
+            var options = SlideOptions()
+            options.secondsPerPage = seconds
+            let data = try JSONEncoder().encode(options)
+            let restored = try JSONDecoder().decode(SlideOptions.self, from: data)
+            XCTAssertEqual(restored.secondsPerPage, seconds)
+            XCTAssertEqual(restored.widgetInterval, seconds == 0 ? 0 : 300)
+        }
+    }
+
     func testSmallRotationIncludesAllEightPages() {
         let rotation = SmallRotation(page: .calendar, start: now)
         let sequence = (0...8).map { step in
@@ -164,8 +177,10 @@ final class DashboardTests: XCTestCase {
     func testLegacyProductionAndCustomServer() throws {
         let json = #"{"environment":"Production","tenant":"Test","username":"demo","key":"\#(UUID().uuidString)"}"#
         var account = try JSONDecoder().decode(Account.self, from: Data(json.utf8))
-        XCTAssertEqual(account.baseURL, "https://admin.gggnda.tech/")
-        XCTAssertEqual(try account.request(.tickets, day: "2026-12-21").url?.host, "admin.gggnda.tech")
+        XCTAssertEqual(account.baseURL, "https://api.gggnda.tech/")
+        XCTAssertEqual(try account.request(.tickets, day: "2026-12-21").url?.host, "api.gggnda.tech")
+        account.endpoint = "https://admin.gggnda.tech/"
+        XCTAssertEqual(account.baseURL, Account.Environment.production.server)
         account.endpoint = " NDA.example.org:8443/Team "
         let saved = try JSONDecoder().decode(Account.self, from: JSONEncoder().encode(account))
         XCTAssertEqual(saved.baseURL, "https://nda.example.org:8443/Team/")

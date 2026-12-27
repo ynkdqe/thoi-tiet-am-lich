@@ -44,7 +44,7 @@ internal interface WorkTicketService {
 internal val dailyJson = Json { ignoreUnknownKeys = true }
 
 internal enum class NdaEnvironment(val url: String) {
-    Production("https://admin.gggnda.tech/"),
+    Production("https://api.gggnda.tech/"),
     Dev("https://api-dev.anhnd.me/")
 }
 
@@ -54,7 +54,8 @@ internal class NdaConfig(
     private val endpoint: String? = null
 ) {
     // Profiles saved before endpoint configuration only contain the environment.
-    val baseUrl: String get() = endpoint ?: environment.url
+    val baseUrl: String get() = if (environment == NdaEnvironment.Production &&
+        endpoint == "https://admin.gggnda.tech/") environment.url else endpoint ?: environment.url
 
     init {
         require(tenant.isNotBlank() && username.isNotBlank())

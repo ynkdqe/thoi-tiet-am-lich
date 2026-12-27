@@ -6,7 +6,7 @@ struct Account: Codable {
         case production = "Production"
         case dev = "Dev"
 
-        var server: String { self == .production ? "https://admin.gggnda.tech/" : "https://api-dev.anhnd.me/" }
+        var server: String { self == .production ? "https://api.gggnda.tech/" : "https://api-dev.anhnd.me/" }
     }
 
     let environment: Environment
@@ -15,7 +15,13 @@ struct Account: Codable {
     let key: String
     // Older Keychain profiles store only the environment.
     var endpoint: String? = nil
-    var baseURL: String? { Self.normalizeEndpoint(endpoint ?? environment.server) }
+    var baseURL: String? {
+        let normalized = Self.normalizeEndpoint(endpoint ?? environment.server)
+        if environment == .production && normalized == "https://admin.gggnda.tech/" {
+            return environment.server
+        }
+        return normalized
+    }
 
     static func normalizeEndpoint(_ input: String) -> String? {
         let text = input.trimmingCharacters(in: .whitespacesAndNewlines)

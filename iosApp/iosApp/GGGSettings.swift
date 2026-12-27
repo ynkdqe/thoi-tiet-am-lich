@@ -59,7 +59,7 @@ struct GGGSettings: View {
                 Section("GWeather 2 · 2×2") {
                     Button("Chuyển trang GWeather 2") {
                         let now = Date()
-                        let next = BoardStorage.smallRotation.current(at: now, interval: options.interval, advance: 1)
+                        let next = BoardStorage.smallRotation.current(at: now, interval: options.widgetInterval, advance: 1)
                         BoardStorage.smallRotation = SmallRotation(page: next, start: now)
                         WidgetCenter.shared.reloadTimelines(ofKind: "GWeather2")
                     }
@@ -144,10 +144,10 @@ struct GGGSettings: View {
                 }
                 Section("Thông tin ứng dụng") {
                     HStack(spacing: 12) {
-                        Image("Brand").resizable().scaledToFit().frame(width: 64, height: 64)
+                        Image("Brand").resizable().scaledToFit().frame(width: 64, height: 64).clipShape(Circle())
                         VStack(alignment: .leading, spacing: 4) {
                             Text("GWeather").font(.headline)
-                            Text("GGG DF1 · " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""))
+                            Text("GGG NET · " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""))
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -155,8 +155,10 @@ struct GGGSettings: View {
             }
             .environment(\.editMode, $editing)
             .navigationTitle("GWeather")
+            .scrollDismissesKeyboard(.immediately)
+            .keyboardDoneButton()
             .onChange(of: options) { value in
-                if BoardStorage.settings.interval != value.interval {
+                if BoardStorage.settings.widgetInterval != value.widgetInterval {
                     BoardStorage.smallRotation = SmallRotation(page: .calendar, start: Date())
                 }
                 BoardStorage.settings = value
@@ -171,7 +173,7 @@ struct GGGSettings: View {
                 if !updated.contains(page), let first = updated.first { page = first }
             }
             .onAppear {
-                page = BoardStorage.rotation.page(at: Date(), pages: pages, interval: options.interval)
+                page = BoardStorage.rotation.page(at: Date(), pages: pages, interval: options.widgetInterval)
                 key = provisionedKey
                 if let account = store.account {
                     environment = account.environment
@@ -207,9 +209,9 @@ struct GGGSettings: View {
                 WidgetCenter.shared.reloadTimelines(ofKind: "GWeather")
                 WidgetCenter.shared.reloadTimelines(ofKind: "GWeather2")
             }
-            Picker("Tự chuyển thẻ", selection: $options.minutesPerPage) {
-                ForEach(SlideOptions.minutes, id: \.self) { value in
-                    Text(value == 0 ? "Tắt" : "\(value) phút").tag(value)
+            Picker("Tự chuyển thẻ", selection: $options.secondsPerPage) {
+                ForEach(SlideOptions.seconds, id: \.self) { value in
+                    Text(value == 0 ? "Tắt" : "\(value) giây").tag(value)
                 }
             }
         } header: {
@@ -221,7 +223,7 @@ struct GGGSettings: View {
                 }.accessibilityIdentifier("gggReorder")
             }
         } footer: {
-            Text("iOS quyết định thời điểm chuyển thực tế. Giá tham khảo từ VietFuelAPI. US AQI và PM2.5 ước tính từ Open-Meteo · CAMS ENSEMBLE.")
+            Text("Bản xem trước chuyển theo giây. Khi bật, widget màn hình chính đề nghị đổi thẻ mỗi 5 phút theo lịch iOS. Chạm thẻ để chuyển ngay trên iOS 17 trở lên. Giá tham khảo từ VietFuelAPI. US AQI và PM2.5 ước tính từ Open-Meteo · CAMS ENSEMBLE.")
         }
     }
 
@@ -232,19 +234,35 @@ struct GGGSettings: View {
             let lunar = store.board.days.first { $0.date == BoardDay.key(date) }?.lunar
             VStack(spacing: 6) {
                 GGGHeader(date: date, weather: weather, lunar: lunar)
-                TabView(selection: $page) {
+                TabView(selection: Binding(get: { page }, set: { value in
+                    guard value != page else { return }
+                    page = value
+                    BoardStorage.select(value)
+                    WidgetCenter.shared.reloadTimelines(ofKind: "GWeather")
+                })) {
                     ForEach(pages, id: \.self) { position in
                         PanelCard(panel: position.panel, line: store.board.line(position.panel, at: date, ticket: position.ticket))
                             .tag(position)
                     }
                 }.tabViewStyle(.page(indexDisplayMode: .never)).frame(height: 72)
                 PageDots(pages: pages, selected: page, airBand: store.board.air?.band)
-                    .onChange(of: page) { value in
-                        BoardStorage.select(value)
-                        WidgetCenter.shared.reloadTimelines(ofKind: "GWeather")
-                    }
             }
         }
+        .task(id: PreviewCycle(page: page, pages: pages, seconds: options.secondsPerPage)) {
+            let delay = options.secondsPerPage
+            guard delay > 0, pages.count > 1 else { return }
+            do { try await Task.sleep(nanoseconds: UInt64(delay) * 1_000_000_000) }
+            catch { return }
+            guard !Task.isCancelled, let index = pages.firstIndex(of: page) else { return }
+            // Preview ticks must not reload WidgetKit or override manual page selection.
+            withAnimation { page = pages[(index + 1) % pages.count] }
+        }
+    }
+
+    private struct PreviewCycle: Equatable {
+        let page: SlidePosition
+        let pages: [SlidePosition]
+        let seconds: Int
     }
 
     private func message(_ code: Int) -> String {

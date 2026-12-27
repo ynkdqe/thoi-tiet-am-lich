@@ -3811,7 +3811,7 @@ private val FEATURE_SEARCH_TARGETS: List<FeatureSearchTarget> = listOf(
     ),
     FeatureSearchTarget(
         "Thông tin ứng dụng", MainTab.SETTINGS, null, "bottom_contact_button_row",
-        listOf("tác giả", "thông tin", "GGG DF1")
+        listOf("tác giả", "thông tin", "GGG NET")
     ),
     FeatureSearchTarget(
         "Gợi ý món ăn", MainTab.WEATHER, null, "",
@@ -18698,7 +18698,7 @@ fun GWeatherApp() {
                             Image(
                                 painter = painterResource(R.drawable.app_icon),
                                 contentDescription = null,
-                                modifier = Modifier.size(112.dp)
+                                modifier = Modifier.size(112.dp).clip(CircleShape)
                             )
                             Text(
                                 text = context.getString(R.string.app_name),
@@ -18713,7 +18713,7 @@ fun GWeatherApp() {
                                 color = palette.popupTextSecondary
                             )
                             Text(
-                                text = "GGG DF1",
+                                text = "GGG NET",
                                 fontWeight = FontWeight.SemiBold,
                                 color = palette.popupTextPrimary
                             )

@@ -472,7 +472,7 @@ internal val USER_GUIDE_TABS: List<GuideTab> = listOf(
             ),
             GuideEntry(
                 title = "Nút Thông tin ứng dụng",
-                body = "Nút thông tin ở cuối tab Cài đặt hiển thị tên ứng dụng, phiên bản và GGG DF1.",
+                body = "Nút thông tin ở cuối tab Cài đặt hiển thị tên ứng dụng, phiên bản và GGG NET.",
                 jumpLabel = "Thông tin ứng dụng"
             ),
             GuideEntry(

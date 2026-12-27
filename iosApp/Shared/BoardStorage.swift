@@ -39,7 +39,7 @@ enum BoardStorage {
             guard let data = defaults.data(forKey: "ggg-options"),
                   var value = try? JSONDecoder().decode(SlideOptions.self, from: data),
                   value.order.count == Set(value.order).count,
-                  !value.visible.isEmpty, SlideOptions.minutes.contains(value.minutesPerPage)
+                  !value.visible.isEmpty, SlideOptions.seconds.contains(value.secondsPerPage)
             else { return SlideOptions() }
             value.addMissingPanels()
             return value
@@ -79,12 +79,18 @@ struct SlidePosition: Hashable {
 }
 
 struct SlideOptions: Codable, Equatable {
-    static let minutes = [0, 5, 10, 15, 30]
+    static let seconds = [0, 5, 10, 15, 30]
     var order: [Panel] = [.gold, .rates, .air, .fuel, .attendance, .tickets]
     var hidden = Set<Panel>()
-    var minutesPerPage = 30
+    // Retain the existing storage key so upgrades preserve Tắt and the chosen number.
+    enum CodingKeys: String, CodingKey {
+        case order, hidden
+        case secondsPerPage = "minutesPerPage"
+    }
+    var secondsPerPage = 5
     var visible: [Panel] { order.filter { !hidden.contains($0) } }
-    var interval: TimeInterval { TimeInterval(minutesPerPage * 60) }
+    // WidgetKit coalesces short entries. Never generate thousands of entries per timeline.
+    var widgetInterval: TimeInterval { secondsPerPage == 0 ? 0 : 300 }
 
     mutating func addMissingPanels() {
         for panel in Panel.allCases where !order.contains(panel) { order.append(panel) }

@@ -40,7 +40,7 @@ private struct BoardProvider: TimelineProvider {
         let square = small ? BoardStorage.smallRotation : nil
         let options = BoardStorage.settings
         let pages = options.pages(board)
-        let interval = options.interval
+        let interval = options.widgetInterval
         var times: Set<Date> = [now, now.addingTimeInterval(21600)]
         if interval > 0 && (small || pages.count > 1) {
             let elapsed = max(0, now.timeIntervalSince(square?.start ?? rotation.start))

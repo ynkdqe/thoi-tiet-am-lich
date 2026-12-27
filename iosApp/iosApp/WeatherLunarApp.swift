@@ -2,6 +2,7 @@ import Combine
 import CoreLocation
 import Shared
 import SwiftUI
+import UIKit
 import WidgetKit
 import OSLog
 import BackgroundTasks
@@ -126,5 +127,23 @@ private final class AppHost: NSObject, IosHost {
                 request.unavailable()
             }
         }
+    }
+}
+
+extension View {
+    func keyboardDoneButton() -> some View {
+        self.submitLabel(.done)
+            .onSubmit { dismissInput() }
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Xong") { dismissInput() }
+                }
+            }
+    }
+
+    @MainActor private func dismissInput() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder),
+                                        to: nil, from: nil, for: nil)
     }
 }

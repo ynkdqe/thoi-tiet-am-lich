@@ -31,7 +31,10 @@ class NdaApiTest {
     @Test fun legacyProductionAndSavedCustomServerRouteBothRequests() = runBlocking {
         val legacy = dailyJson.decodeFromString<NdaConfig>(
             """{"environment":"Production","tenant":"Test","username":"demo","key":"${config.key}"}""")
-        assertEquals("https://admin.gggnda.tech/", legacy.baseUrl)
+        assertEquals("https://api.gggnda.tech/", legacy.baseUrl)
+        val previous = NdaConfig(legacy.environment, legacy.tenant, legacy.username, legacy.key,
+            "https://admin.gggnda.tech/")
+        assertEquals(legacy.baseUrl, previous.baseUrl)
         val custom = NdaConfig(legacy.environment, legacy.tenant, legacy.username, legacy.key,
             NdaConfig.normalizeEndpoint(" NDA.example.org:8443/Team "))
         val restored = dailyJson.decodeFromString<NdaConfig>(dailyJson.encodeToString(custom))
@@ -47,7 +50,7 @@ class NdaApiTest {
     }
 
     @Test fun rejectsAmbiguousOrInsecureServers() {
-        assertEquals(NdaEnvironment.Production.url, NdaConfig.normalizeEndpoint("HTTPS://ADMIN.GGGNDA.TECH:443/"))
+        assertEquals(NdaEnvironment.Production.url, NdaConfig.normalizeEndpoint("HTTPS://API.GGGNDA.TECH:443/"))
         for (invalid in listOf("", "http://nda.example", "user@nda.example", "nda.example?x=1",
             "https://nda.example#test", "nda.example:99999", "nda.example/../a", "nda.example/%2f",
             "nda.example//api", "nda.example\\other.example", "bad host.example")) {

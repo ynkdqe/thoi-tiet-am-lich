@@ -81,7 +81,7 @@ enum WorkBridge {
               let data = item as? Data,
               let work = try? JSONDecoder().decode(WidgetWork.self, from: data),
               work.version == 1, !work.options.visible.isEmpty,
-              SlideOptions.minutes.contains(work.options.minutesPerPage),
+              SlideOptions.seconds.contains(work.options.secondsPerPage),
               Set(work.options.order).count == work.options.order.count else { return nil }
         return work
     }

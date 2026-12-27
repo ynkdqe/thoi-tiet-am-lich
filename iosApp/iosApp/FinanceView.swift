@@ -47,6 +47,7 @@ struct FinanceView: View {
                 }.padding()
             }
             .scrollDismissesKeyboard(.interactively)
+            .keyboardDoneButton()
             .refreshable { await store.refresh(manual: true, panels: [panel]) }
             .background(Color(.systemGroupedBackground))
             .navigationTitle("Tỉ giá & vàng")

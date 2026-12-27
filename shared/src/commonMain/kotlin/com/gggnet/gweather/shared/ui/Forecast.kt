@@ -11,6 +11,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -42,20 +45,24 @@ internal fun WeatherScreen(
 ) {
     val colors = MaterialTheme.colorScheme
     val focus = LocalFocusManager.current
+    val searching = remember { mutableStateOf(false) }
     val search = {
+        focus.clearFocus()
         if (query.isNotBlank()) {
-            focus.clearFocus()
             onSearch(query.trim())
         }
     }
     Column {
         OutlinedTextField(
-            query, changeQuery, modifier = Modifier.fillMaxWidth(),
+            query, changeQuery, modifier = Modifier.fillMaxWidth().onFocusChanged { searching.value = it.isFocused },
             label = { Text("Tìm thành phố") },
             shape = RoundedCornerShape(16.dp),
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { search() }),
+            leadingIcon = if (searching.value) {
+                { TextButton(onClick = { focus.clearFocus() }) { Text("Xong") } }
+            } else null,
             trailingIcon = {
                 TextButton(onClick = search, enabled = query.isNotBlank()) { Text("Tìm") }
             }
