@@ -1,11 +1,17 @@
 name: Android and iOS checks
 on:
   workflow_dispatch:
+    inputs:
+      platform:
+        type: choice
+        options: [both, android, ios]
+        default: both
   pull_request:
 permissions:
   contents: read
 jobs:
   android:
+    if: inputs.platform != 'ios'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -25,6 +31,7 @@ jobs:
             app/build/reports/
             shared/build/reports/
   ios:
+    if: inputs.platform != 'android'
     runs-on: macos-15
     timeout-minutes: 60
     steps:

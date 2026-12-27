@@ -5,6 +5,29 @@ import zipfile
 from pathlib import Path
 
 from release_assets import check_ipa
+from release_plan import select
+
+
+class PlanTest(unittest.TestCase):
+    old = {"android": ("1.1", 2), "ios": ("1.1", 2)}
+
+    def test_select_by_bump_or_key(self):
+        for platform in self.old:
+            for name in ("1.1.1", "1.2.0", "2.0.0"):
+                new = {**self.old, platform: (name, 3)}
+                self.assertEqual(select(self.old, new, "auto", "fix"), {platform})
+                self.assertEqual(select(self.old, new, "auto", f"fix [ci:{platform}]"), {platform})
+                self.assertEqual(select(self.old, new, platform, ""), {platform})
+        both = {key: ("1.2.0", 3) for key in self.old}
+        self.assertEqual(select(self.old, both, "both", ""), set(both))
+        self.assertEqual(select(self.old, self.old, "auto", ""), set())
+        with self.assertRaises(ValueError):
+            select(self.old, both, "auto", "[ci:ios]")
+
+    def test_invalid_bumps(self):
+        for value in (("1.1.0", 3), ("1.2", 3), ("2.1.0", 3), ("1.1.1", 2), ("1.2.1", 4)):
+            with self.assertRaises(ValueError):
+                select(self.old, {**self.old, "ios": value}, "auto", "")
 
 
 class ReleaseAssetsTest(unittest.TestCase):

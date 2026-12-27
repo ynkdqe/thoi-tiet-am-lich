@@ -2,6 +2,7 @@ import SwiftUI
 import WidgetKit
 
 struct GGGSettings: View {
+    @EnvironmentObject private var updates: UpdateCheck
     @ObservedObject var store: DashboardStore
     @State private var environment = Account.Environment.production
     @State private var endpoint = Account.Environment.production.server
@@ -143,6 +144,12 @@ struct GGGSettings: View {
                     }
                 }
                 Section("Thông tin ứng dụng") {
+                    Button(updates.checking ? "Đang kiểm tra…" : "Kiểm tra cập nhật") {
+                        Task { await updates.check(manual: true) }
+                    }.disabled(updates.checking)
+                    if !updates.message.isEmpty {
+                        Text(updates.message).font(.footnote).foregroundStyle(.secondary)
+                    }
                     HStack(spacing: 12) {
                         Image("Brand").resizable().scaledToFit().frame(width: 64, height: 64).clipShape(Circle())
                         VStack(alignment: .leading, spacing: 4) {

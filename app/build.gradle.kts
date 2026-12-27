@@ -25,8 +25,8 @@ android {
         applicationId = "com.gggnet.gweather"
         minSdk = 24
         targetSdk = 35
-        versionCode = 2 + providers.gradleProperty("ciBuildNumber").getOrElse("0").toInt()
-        versionName = "1.1"
+        versionCode = 17 + providers.gradleProperty("ciBuildNumber").getOrElse("0").toInt()
+        versionName = "1.2.0"
         resValue("string", "app_name", appDisplayName)
         // Chỉ giữ chuỗi tiếng Việt + tiếng Anh của các thư viện (androidx / Material mang theo hàng chục ngôn ngữ).
         // AGP 8.7.x dùng resourceConfigurations; androidResources.localeFilters chỉ có từ AGP 8.8.

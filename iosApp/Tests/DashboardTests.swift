@@ -2,6 +2,18 @@ import XCTest
 import Foundation
 
 final class DashboardTests: XCTestCase {
+    func testUpdateUsesIpaVersionIndependentlyOfAndroid() throws {
+        let json = #"{"tag_name":"v3.0.0","draft":false,"prerelease":false,"assets":[{"name":"GWeather_V3.0.0.apk"},{"name":"GWeather_V1.2.10.ipa"},{"name":"GWeather_V1.2.10-Lite.ipa"}]}"#
+        let release = try JSONDecoder().decode(PublishedVersion.self, from: Data(json.utf8))
+        let version = try XCTUnwrap(release.ios)
+        XCTAssertEqual(version, "1.2.10")
+        XCTAssertTrue(PublishedVersion.newer(version, than: "1.2.9"))
+        XCTAssertFalse(PublishedVersion.newer(version, than: "1.2.10"))
+        XCTAssertFalse(PublishedVersion.newer("1.1.0", than: "1.1"))
+        XCTAssertNil(PublishedVersion(assets: release.assets, draft: false, prerelease: true).ios)
+        XCTAssertNil(PublishedVersion(assets: [release.assets[0]], draft: false, prerelease: false).ios)
+    }
+
     private let now = Date(timeIntervalSince1970: 1738081800)
 
     func testStandaloneSlidesAndPrivateSummary() throws {

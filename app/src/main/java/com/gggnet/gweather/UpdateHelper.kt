@@ -234,12 +234,20 @@ object UpdateHelper {
     }
 
     internal fun parseRelease(json: JSONObject, installed: String): UpdateCheck {
-        val tag = json.optString("tag_name")
+        val releaseTag = json.optString("tag_name")
+        val assets = json.optJSONArray("assets") ?: return UpdateCheck.Failed
+        // An iOS-only release carries the last signed Android APK unchanged.
+        val tag = if (releaseTag.matches(Regex("""ios-v\d+\.\d+\.\d+"""))) {
+            val pattern = Regex("""GWeather_V(\d+\.\d+\.\d+)\.apk""")
+            val version = (0 until assets.length()).mapNotNull { index ->
+                pattern.matchEntire(assets.optJSONObject(index)?.optString("name").orEmpty())?.groupValues?.get(1)
+            }.singleOrNull() ?: return UpdateCheck.Failed
+            "v$version"
+        } else releaseTag
         if (json.optBoolean("draft") || json.optBoolean("prerelease") ||
             !tag.matches(Regex("""v\d+(\.\d+)+""")) || installed.isBlank()) return UpdateCheck.Failed
         val notes = json.optString("body").trim()
         if (!isNewer(tag, installed)) return UpdateCheck.UpToDate(if (tag == "v$installed") notes else "")
-        val assets = json.optJSONArray("assets") ?: return UpdateCheck.Failed
         for (i in 0 until assets.length()) {
             val asset = assets.optJSONObject(i) ?: continue
             if (asset.optString("name") != "GWeather_V${tag.drop(1)}.apk") continue

@@ -4,7 +4,7 @@
 
 ## Cài bằng Sideloadly trên Windows
 
-1. Mở **Actions → Build Sideloadly IPA** trên GitHub. Chọn lần chạy thành công của `main`, tải artifact **GWeather-IPA** rồi giải nén. Có thể dùng **Run workflow** để chạy thủ công. Workflow dùng runner macOS, JDK 17, Xcode và XcodeGen. Không nhập tài khoản Apple vào GitHub.
+1. Mở [GWeather Releases](https://github.com/ynkdqe/thoi-tiet-am-lich/releases/latest) và tải IPA hoặc lấy artifact **GWeather-IPA** từ lần chạy có build iOS. Từ 1.2.0 có thể chọn **Kiểm tra cập nhật** trong tab GWeather để mở trang tải khi có phiên bản mới. Có thể dùng **Run workflow** để chạy thủ công. Workflow dùng runner macOS, JDK 17, Xcode và XcodeGen. Không nhập tài khoản Apple vào GitHub.
 2. Cài [Sideloadly](https://sideloadly.io/), kết nối iPhone chạy iOS 16 trở lên với máy tính, mở khóa và tin cậy máy tính. Chọn thiết bị trong Sideloadly. Kéo `GWeather_V<phiên bản>.ipa` vào, nhập tài khoản Apple trong Sideloadly rồi chọn **Start**. Giữ extension nếu cần widget. Dùng `GWeather_V<phiên bản>-Lite.ipa` khi gặp lỗi ký extension hoặc khi chỉ cần ứng dụng. Hai bản dùng cùng mã ứng dụng, nên cài một bản tại một thời điểm.
 3. Trên iPhone, làm theo yêu cầu tin cậy nhà phát triển và bật Chế độ nhà phát triển nếu iOS yêu cầu. Cả hai IPA cần được ký lại để cài trên thiết bị. Thời hạn sử dụng phụ thuộc hồ sơ ký.
 4. Với bản có widget, mở **Trang chủ** trong GWeather, chọn định vị, cấp quyền vị trí khi sử dụng rồi thêm widget trên màn hình chính. Cho phép cả widget dùng vị trí khi iOS hỏi. Xem [quyền vị trí của WidgetKit](https://developer.apple.com/documentation/widgetkit/accessing-location-information-in-widgets).

@@ -21,9 +21,23 @@ GWeather 1.0 dùng mã ứng dụng mới `com.gggnet.gweather` trên cả hai n
 
 Trên Android, khi mở ứng dụng hoặc chọn **Kiểm tra cập nhật**, GWeather chỉ kiểm tra Release mới nhất của kho này. Chọn tải để ứng dụng lấy APK, kiểm tra phiên bản, mã gói và chữ ký rồi mở trình cài đặt. Đây là thông báo trong ứng dụng, không phải thông báo đẩy.
 
-Sau khi cả hai workflow APK và IPA của cùng commit trên main thành công, **Publish GWeather Release** kiểm tra các gói và đăng ba file. APK chưa ký và mapping R8 chỉ nằm trong Actions.
+Trên iOS từ 1.2.0, app kiểm tra lúc mở hoặc khi chọn **GWeather → Thông tin ứng dụng → Kiểm tra cập nhật**. App so sánh phiên bản IPA và mở trang tải khi có bản mới. Dùng Sideloadly để ký và cài trên máy tính.
 
-Tag theo phiên bản Android, ví dụ `v1.0`. Phải tăng phiên bản trước khi tạo bản cài mới. Nếu cần chạy lại bước đăng cho commit hiện tại, chọn **Actions → Publish GWeather Release → Run workflow → main**. Cần có đủ artifact của hai lần build do push trên cùng commit. Workflow không ghi đè tag đã phát hành.
+## Phiên bản và chọn nền tảng
+
+Mỗi nền tảng có phiên bản MAJOR.MINOR.PATCH và số build riêng. Tăng phiên bản trong `app/build.gradle.kts` cho Android và `iosApp/project.yml` cho iOS. Tăng cả số build tương ứng.
+
+| Loại thay đổi | Ví dụ |
+| --- | --- |
+| Cập nhật lớn | 1.0.0 → 2.0.0 |
+| Thêm chức năng nhỏ | 2.0.0 → 2.1.0 |
+| Sửa lỗi | 2.1.0 → 2.1.1 |
+
+**Publish GWeather Release** chạy khi push vào main. Mặc định CI so sánh phiên bản với Release gần nhất và chỉ build nền tảng được tăng. Thêm khóa vào tiêu đề commit cuối trên main để kiểm tra đúng phạm vi. Ví dụ `[ci:android] Sửa hiển thị lịch`, `[ci:ios] Sửa bàn phím` hoặc `[ci:both] Thêm tiện ích`. Khi merge qua PR, đặt khóa trên commit merge hoặc squash. Khóa không tự tăng số phiên bản. Nếu phạm vi không khớp, CI báo lỗi.
+
+Có thể chọn **Actions → Publish GWeather Release → Run workflow → main → platform** với auto, android, ios hoặc both. Hai workflow build riêng vẫn dùng được để tạo artifact thử mà không đăng Release. Workflow kiểm thử thủ công cũng có lựa chọn nền tảng.
+
+Release luôn giữ ba file. Khi chỉ build một nền tảng, CI lấy lại file của nền tảng kia từ Release trước và xác minh trước khi đăng. Tag là `v1.2.0` nếu có Android hoặc `ios-v1.2.1` nếu chỉ phát hành iOS. Không ghi đè tag cũ.
 
 ## IPA cho iPhone
 
@@ -31,7 +45,7 @@ Trong **Actions → Build Sideloadly IPA**, tải artifact **GWeather-IPA**. B�
 
 ## APK release trên GitHub Actions
 
-Khi push vào `main` hoặc chạy **Build Release APK** thủ công, workflow chạy kiểm thử JVM và đóng gói bằng Gradle Wrapper. Mã bản dựng trên CI bằng `versionCode` trong dự án cộng số lần chạy workflow. Tên phiên bản lấy từ `app/build.gradle.kts`.
+Khi chọn build Android trên `main` hoặc chạy **Build Release APK** thủ công, workflow chạy kiểm thử JVM và đóng gói bằng Gradle Wrapper. Mã bản dựng trên CI bằng `versionCode` trong dự án cộng số lần chạy workflow. Tên phiên bản lấy từ `app/build.gradle.kts`.
 
 - Khi chưa có bộ khóa Release, CI trên main dùng khóa Debug cũ lưu trong GGG_DEBUG_KEYSTORE_BASE64 để ký bản Release không cho gỡ lỗi và kiểm tra chứng chỉ theo GGG_DEBUG_CERT_SHA256. Artifact GWeather-APK-signed giữ khả năng cài đè. Không đổi khóa nếu chưa có kế hoạch chuyển đổi chữ ký.
 - Bản release chưa ký vẫn nằm trong artifact **GWeather-APK-unsigned**. File `GWeather_V<phiên bản>-unsigned.apk` chưa cài trực tiếp được. Ký bằng khóa phát hành cũ trước khi phân phối.

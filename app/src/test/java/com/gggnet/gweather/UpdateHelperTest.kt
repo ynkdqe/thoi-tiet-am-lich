@@ -19,6 +19,15 @@ class UpdateHelperTest {
         assertEquals(100L, result.info.sizeBytes)
     }
 
+    @Test fun iosOnlyReleaseUsesTheCarriedApkVersion() {
+        val ios = release().put("tag_name", "ios-v2.0.0")
+        ios.getJSONArray("assets").getJSONObject(2).put("name", "GWeather_V1.2.10.apk")
+        assertTrue(UpdateHelper.parseRelease(ios, "1.2.10") is UpdateHelper.UpdateCheck.UpToDate)
+        val update = UpdateHelper.parseRelease(ios, "1.2.9") as UpdateHelper.UpdateCheck.Available
+        assertEquals("v1.2.10", update.info.versionName)
+        assertFalse(UpdateHelper.isNewer("1.1.0", "1.1"))
+    }
+
     @Test fun redirectsOnlyAllowGithubAssetHosts() {
         assertTrue(UpdateHelper.trustedDownloadLocation("https://release-assets.githubusercontent.com/path?token=example"))
         assertFalse(UpdateHelper.trustedDownloadLocation("https://release-assets.githubusercontent.com.example.org/path"))

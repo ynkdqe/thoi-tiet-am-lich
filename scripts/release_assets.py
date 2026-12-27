@@ -64,16 +64,19 @@ def prepare(directory, tools, target, mode):
     for file in (ipa, lite):
         check_ipa(file, ios_version, ios_build, file == lite)
 
-    tag = "v" + version
-    previous = run("git", "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", "--always", target + "^")
-    start = previous + ".." if previous.startswith("v") else ""
+    android_changed = os.environ["ANDROID"] == "true"
+    ios_changed = os.environ["IOS"] == "true"
+    tag = "v" + version if android_changed else "ios-v" + ios_version
+    start = "refs/tags/" + os.environ["PREVIOUS"] + ".."
+    android_status = "mới" if android_changed else "giữ nguyên"
+    ios_status = "mới" if ios_changed else "giữ nguyên"
     changes = run("git", "log", "--no-merges", "-n", "20", "--format=- %s (%h)", start + target)
     variant = "Debug đã ký, chỉ dùng nội bộ" if mode == "debug" else "Release đã ký"
-    notes = f"""## Android {version} (build {package[1]})
+    notes = f"""## Android {version} (build {package[1]}) · {android_status}
 
 - `{apk.name}` — {variant}. Tải APK để cài trực tiếp.
 
-## iOS {ios_version} (build {ios_build})
+## iOS {ios_version} (build {ios_build}) · {ios_status}
 
 Dùng Sideloadly để ký và cài một trong hai bản trên iPhone chạy iOS 16 trở lên.
 

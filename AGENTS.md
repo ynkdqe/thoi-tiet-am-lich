@@ -30,10 +30,11 @@ Giữ các chức năng Android hiện có. Bản iPhone đầu tiên tập trun
 
 ## Phiên bản mỗi lần build
 
-- Từ lần build tiếp theo, trước mỗi lần tạo bản cài đặt mới (debug hoặc release), tăng thành phần cuối của phiên bản hiển thị lên 1 trên nền tảng được build. Ví dụ Android đi từ `13.8` lên `13.9` rồi `13.10`. Các lệnh chỉ chạy test, lint hoặc đồng bộ dự án giữ nguyên phiên bản.
+- Trước khi tạo bản cài mới, tăng phiên bản riêng cho từng nền tảng theo MAJOR.MINOR.PATCH. Cập nhật lớn tăng MAJOR và đặt hai số sau về 0 (1.0.0 → 2.0.0). Thêm chức năng nhỏ tăng MINOR và đặt PATCH về 0 (2.0.0 → 2.1.0). Sửa lỗi tăng PATCH (2.1.0 → 2.1.1). Nếu có nhiều loại thay đổi, dùng mức cao nhất. Phiên bản cũ 1.1 được hiểu là 1.1.0. Không tăng phiên bản khi chỉ test, lint, đồng bộ dự án hoặc dùng lại bản cài.
+- Chỉ tăng phiên bản và số build của nền tảng cần phát hành. Khi push main, CI so sánh với Release gần nhất. Có thể chốt phạm vi trong tiêu đề commit cuối cùng trên main bằng [ci:android], [ci:ios] hoặc [ci:both]. Dùng cả hai khi thay đổi mã chung ảnh hưởng cả hai. Nếu chọn sai với phiên bản đã tăng, CI dừng trước khi build.
 - Android dùng `versionName` và tăng `versionCode` trong [app/build.gradle.kts](app/build.gradle.kts). Khi build release bằng GitHub Actions, [build_apk.yml](.github/workflows/build_apk.yml) cộng số lần chạy vào `versionCode` của dự án qua `ciBuildNumber`. Kiểm tra mã thực tế trong APK trước khi bàn giao.
 - iOS tăng `MARKETING_VERSION` và `CURRENT_PROJECT_VERSION` trong [iosApp/project.yml](iosApp/project.yml) cho cả ứng dụng và widget rồi sinh lại dự án bằng XcodeGen.
-- Đặt tên file cài đặt bàn giao theo mẫu `<TênApp>_V<phiên bản>.<đuôi>`, ví dụ `GWeather_V13.10.apk` hoặc `GWeather_V1.1.ipa`. Lấy đúng phiên bản hiển thị của bản cài đặt, giữ nguyên các chữ số như `13.10`. Tách thư mục debug và release để tránh nhầm bản.
+- Đặt tên file cài đặt bàn giao theo mẫu `<TênApp>_V<phiên bản>.<đuôi>`, ví dụ `GWeather_V2.1.1.apk` hoặc `GWeather_V2.1.1.ipa`. Lấy đúng phiên bản hiển thị của bản cài đặt, giữ nguyên các chữ số như `2.1.10`. Tách thư mục debug và release để tránh nhầm bản.
 - Khi bàn giao, báo phiên bản hiển thị và số build thực tế của từng bản cài đặt. Chỉ đổi tên hoặc sao chép bản đã build thì giữ nguyên phiên bản.
 
 ## Kiểm tra và bàn giao
@@ -47,5 +48,5 @@ Chạy từ gốc repo. Dùng JDK 17, Android SDK 35, Build Tools 34.0.0 và Gra
 ```
 
 - Với iOS, đọc [hướng dẫn iOS](iosApp/README.md) rồi chạy `./scripts/check-ios.sh` trên macOS có Xcode, iPhone Simulator và XcodeGen. Linux chỉ kiểm tra được một phần. Phân biệt kết quả JVM, Simulator, iPhone thật và bản IPA đã ký.
-- [verify.yml](.github/workflows/verify.yml) chạy khi mở hoặc cập nhật PR và khi kích hoạt thủ công. [build_apk.yml](.github/workflows/build_apk.yml) chạy bản release Android khi push vào `main` hoặc kích hoạt thủ công. Không suy ra iOS đã chạy từ kết quả build APK.
+- [verify.yml](.github/workflows/verify.yml) chạy khi mở hoặc cập nhật PR và khi kích hoạt thủ công. [publish_release.yml](.github/workflows/publish_release.yml) gọi các workflow build đã chọn khi push vào `main` hoặc kích hoạt thủ công. Không suy ra iOS đã chạy từ kết quả build APK.
 - Với thay đổi chỉ gồm tài liệu, kiểm tra đường dẫn và nội dung. Trước commit, xem `git diff --cached` và chạy `git diff --cached --check`. Báo rõ nhánh, commit, kiểm thử đã chạy và việc còn chờ. Cập nhật nhật ký khi hoàn thành một mốc hoặc thay đổi cách build.

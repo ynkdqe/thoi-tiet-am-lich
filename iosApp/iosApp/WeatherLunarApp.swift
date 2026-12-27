@@ -14,6 +14,7 @@ private let refreshID = (Bundle.main.bundleIdentifier ?? "") + ".dashboard"
 struct WeatherLunarApp: App {
     @Environment(\.scenePhase) private var phase
     @StateObject private var store = DashboardStore()
+    @StateObject private var updates = UpdateCheck()
     @State private var widgetVisit = 0
     @State private var tab = 0
     @State private var market = Panel.rates
@@ -37,6 +38,17 @@ struct WeatherLunarApp: App {
                     .tabItem { Label("GWeather", systemImage: "square.grid.2x2") }.tag(2)
             }
             .tint(.teal)
+            .environmentObject(updates)
+            .task { await updates.check() }
+            .alert("Đã có GWeather \(updates.available ?? "")", isPresented: Binding(
+                get: { updates.available != nil },
+                set: { if !$0 { updates.available = nil } }
+            )) {
+                Button("Mở trang tải IPA") { UIApplication.shared.open(updates.releases) }
+                Button("Để sau", role: .cancel) {}
+            } message: {
+                Text("Tải bản IPA có widget hoặc Lite trên máy tính và cài lại bằng Sideloadly.")
+            }
             .onReceive(NotificationCenter.default.publisher(for: .gggWeatherSaved)) { _ in
                 Task { await store.weatherChanged() }
             }
