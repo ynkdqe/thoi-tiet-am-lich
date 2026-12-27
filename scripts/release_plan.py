@@ -52,6 +52,10 @@ def select(previous, current, requested, message):
     return builds
 
 
+def requires_version(path):
+    return not path.endswith(".md") and not path.startswith(("iosApp/Tests/", "iosApp/UITests/"))
+
+
 if __name__ == "__main__":
     tag = os.environ["PREVIOUS"]
     if not re.fullmatch(r"(?:ios-)?v\d+\.\d+(?:\.\d+)?", tag):
@@ -61,8 +65,8 @@ if __name__ == "__main__":
     builds = select(read_versions(ref), read_versions("HEAD"), os.environ.get("PLATFORM") or "auto",
                     git("log", "-1", "--format=%s"))
     if not builds:
-        changed = git("diff", "--name-only", ref, "HEAD", "--", "app/src", "iosApp", "shared/src")
-        if any(not path.endswith(".md") for path in changed.splitlines()):
+        changed = git("diff", "--no-renames", "--name-only", ref, "HEAD", "--", "app/src", "iosApp", "shared/src")
+        if any(requires_version(path) for path in changed.splitlines()):
             raise ValueError("App changes without a version bump")
     print("Build:", sorted(builds))
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:

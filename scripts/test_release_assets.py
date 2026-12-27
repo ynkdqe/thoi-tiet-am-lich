@@ -5,10 +5,17 @@ import zipfile
 from pathlib import Path
 
 from release_assets import check_ipa
-from release_plan import select
+from release_plan import requires_version, select
 
 
 class PlanTest(unittest.TestCase):
+    def test_ios_test_targets_do_not_ship(self):
+        self.assertFalse(requires_version("iosApp/UITests/NavigationTests.swift"))
+        self.assertFalse(requires_version("iosApp/Tests/DashboardTests.swift"))
+        for path in ("iosApp/Shared/Dashboard.swift", "iosApp/iosApp/CommuteSection.swift",
+                     "iosApp/WeatherLunarWidget/GGGWidget.swift", "iosApp/project.yml"):
+            self.assertTrue(requires_version(path))
+
     old = {"android": ("1.1", 2), "ios": ("1.1", 2)}
 
     def test_select_by_bump_or_key(self):
