@@ -106,10 +106,10 @@ struct FuelSheet: Codable {
 }
 
 enum Panel: Int, CaseIterable, Codable {
-    case rates, gold, attendance, tickets, air, fuel
+    case rates, gold, attendance, tickets, air, fuel, commute
     var lifetime: TimeInterval { self == .fuel ? 14400 : personal ? 7200 : 3600 }
-    var title: String { ["Tỉ giá", "Giá vàng", "Bảng chấm công", "Ticket công việc", "Chất lượng không khí", "Giá xăng dầu"][rawValue] }
-    var icon: String { ["arrow.left.arrow.right.circle", "chart.bar.fill", "clock", "checklist", "wind", "fuelpump.fill"][rawValue] }
+    var title: String { ["Tỉ giá", "Giá vàng", "Bảng chấm công", "Ticket công việc", "Chất lượng không khí", "Giá xăng dầu", "Thời gian di chuyển"][rawValue] }
+    var icon: String { ["arrow.left.arrow.right.circle", "chart.bar.fill", "clock", "checklist", "wind", "fuelpump.fill", "car.fill"][rawValue] }
     var personal: Bool { self == .attendance || self == .tickets }
 }
 
@@ -124,7 +124,28 @@ struct CardLine {
     var stale = false
 }
 
+struct RouteState: Codable {
+    struct Summary: Codable {
+        let title, duration, distance, arrival, delay: String
+        let stamp, validUntil: Int64
+    }
+    var summary: Summary?
+    var error: String?
+
+    func line(at now: Date) -> CardLine {
+        guard let trip = summary else {
+            return CardLine(title: "Di chuyển · TomTom", text: error ?? "Đang cập nhật")
+        }
+        let old = error != nil || now.timeIntervalSince1970 >= Double(trip.validUntil) ||
+            now.timeIntervalSince1970 < Double(trip.stamp)
+        let detail = [trip.distance, trip.delay, old ? "Cần cập nhật" : "Đến " + trip.arrival]
+            .filter { !$0.isEmpty }.joined(separator: " · ")
+        return CardLine(title: trip.title + " · TomTom", text: detail, badge: trip.duration, stale: old)
+    }
+}
+
 struct Dashboard: Codable {
+    var route: RouteState?
     var version = 1
     var days: [WidgetSnapshot.Day] = []
     var rates: MarketTable?
@@ -188,6 +209,8 @@ struct Dashboard: Codable {
             line.text = air.detail
             line.badge = "US AQI \(air.aqi)"
             line.band = air.band
+        case .commute:
+            return route?.line(at: now) ?? CardLine(title: panel.title, text: "Cấu hình TomTom trong app")
         case .fuel:
             guard let fuel else { return line }
             line.title = "Xăng dầu · Vùng \(BoardStorage.fuelRegion) · \(fuel.shortDate) · đ/lít"

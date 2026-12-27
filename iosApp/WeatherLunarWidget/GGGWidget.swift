@@ -53,13 +53,16 @@ private struct BoardProvider: TimelineProvider {
             times.insert(BoardDay.midnight(after: now, zone: zone))
         }
         if let forecast { times.insert(forecast.updated.addingTimeInterval(7200)) }
+        if let trip = board.route?.summary {
+            times.insert(Date(timeIntervalSince1970: Double(trip.validUntil)))
+        }
         for (kind, stamp) in board.saved {
             times.insert(stamp.addingTimeInterval(kind.lifetime))
         }
         return times.sorted().filter { $0 >= now && $0 <= now.addingTimeInterval(21600) }.map { date in
             let position = rotation.page(at: date, pages: pages, interval: interval)
             return BoardEntry(date: date, board: board, weather: forecast?.entries(from: date).first, pages: pages, position: position,
-                smallPage: square?.current(at: date, interval: interval) ?? .calendar)
+                smallPage: square?.current(at: date, interval: interval, hasRoute: board.route != nil) ?? .calendar)
         }
     }
 }
@@ -177,6 +180,7 @@ private struct SmallContent: View {
         case .air: return AirReading.color(board.air?.band)
         case .attendance: return board.line(.attendance, at: entry.date).alert ? .orange : .green
         case .tickets: return .purple
+        case .commute: return .blue
         default: return .blue
         }
     }
@@ -229,6 +233,11 @@ private struct SmallContent: View {
                 Text(air.label).font(.caption.bold())
                 Text(air.detail).font(.caption2)
             } else { Text(line.text).lineLimit(2) }
+        case .commute:
+            let line = board.line(.commute, at: entry.date)
+            heading(line.title, Panel.commute.icon, stale: line.stale)
+            Text(line.badge).font(.title2.bold())
+            Text(line.text).font(.caption).lineLimit(2)
         case .fuel:
             let line = board.line(.fuel, at: entry.date)
             heading("Xăng dầu · V\(BoardStorage.fuelRegion)", Panel.fuel.icon, stale: line.stale)
@@ -264,7 +273,7 @@ private struct SmallContent: View {
         VStack(spacing: 3) {
             content
             HStack(spacing: 4) {
-                ForEach(SmallPage.allCases, id: \.self) { item in
+                ForEach(SmallPage.pages(board.route != nil), id: \.self) { item in
                     Capsule().fill(accent.opacity(item == page ? 1 : 0.28))
                         .frame(width: item == page ? 14 : 5, height: 5)
                 }
@@ -273,6 +282,6 @@ private struct SmallContent: View {
         .font(.subheadline).monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
         .multilineTextAlignment(.center).frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(accent.opacity(page == .air ? 0.15 : 0), in: RoundedRectangle(cornerRadius: 14))
-        .contentShape(Rectangle()).privacySensitive(page == .attendance || page == .tickets)
+        .contentShape(Rectangle()).privacySensitive(page == .attendance || page == .tickets || page == .commute)
     }
 }

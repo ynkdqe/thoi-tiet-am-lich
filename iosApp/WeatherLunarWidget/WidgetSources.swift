@@ -90,7 +90,7 @@ final class WidgetSources {
                         guard locator.authorized else { continue }
                         board.air = try decode(codec.air(body: body))
                     case .fuel: board.fuel = try decode(codec.fuel(body: body))
-                    case .attendance, .tickets: continue
+                    case .attendance, .tickets, .commute: continue
                     }
                     board.saved[panel] = now
                     board.failures[panel] = nil

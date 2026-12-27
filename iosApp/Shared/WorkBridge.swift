@@ -5,6 +5,7 @@ import Security
 struct WidgetWork: Codable {
     let version: Int
     let options: SlideOptions
+    let route: RouteState?
     let configured: Bool
     let attendance: Punches?
     let workDay: String?
@@ -15,6 +16,7 @@ struct WidgetWork: Codable {
     init(_ board: Dashboard, options: SlideOptions) {
         version = 1
         self.options = options
+        route = board.route
         configured = board.configured
         attendance = board.configured ? board.attendance : nil
         workDay = board.configured ? board.workDay : nil
@@ -28,6 +30,7 @@ extension Dashboard {
     func mergingWork(_ work: WidgetWork?) -> Dashboard {
         var result = self
         result.clearWork(configured: false)
+        result.route = work?.version == 1 ? work?.route : nil
         guard let work, work.version == 1, work.configured else { return result }
         result.configured = true
         result.attendance = work.attendance

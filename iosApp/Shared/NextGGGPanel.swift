@@ -26,7 +26,7 @@ struct NextSmallPage: AppIntent {
 
     func perform() async throws -> some IntentResult {
         let now = Date()
-        let page = BoardStorage.smallRotation.current(at: now, interval: BoardStorage.settings.widgetInterval, advance: 1)
+        let page = BoardStorage.smallRotation.current(at: now, interval: BoardStorage.settings.widgetInterval, advance: 1, hasRoute: BoardStorage.widgetBoard().route != nil)
         BoardStorage.smallRotation = SmallRotation(page: page, start: now)
         WidgetCenter.shared.reloadTimelines(ofKind: "GWeather2")
         return .result()

@@ -8,6 +8,7 @@ internal enum class Slide(val title: String, val layout: Int, val color: Int) {
     RATES("Tỉ giá", R.layout.daily_page_rates, R.color.daily_blue_accent),
     AIR("Chất lượng không khí", R.layout.daily_page_air, R.color.daily_green_accent),
     FUEL("Giá xăng dầu", R.layout.daily_page_fuel, R.color.daily_amber_accent),
+    COMMUTE("Thời gian di chuyển", R.layout.daily_page_commute, R.color.daily_blue_accent),
     ATTENDANCE("Chấm công", R.layout.daily_page_attendance, R.color.daily_green_accent),
     TICKETS("Ticket công việc", R.layout.daily_page_tickets, R.color.daily_purple_accent)
 }

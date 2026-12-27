@@ -81,6 +81,7 @@ internal fun GggSettings(palette: AdaptivePalette) {
     }
     val valid = NdaConfig.validKey(key)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        CommuteSettings(palette)
         SlideEditor(palette, snapshot?.data)
         HorizontalDivider()
         Text("Chấm công và ticket NDA", color = palette.textPrimary, style = MaterialTheme.typography.titleMedium)

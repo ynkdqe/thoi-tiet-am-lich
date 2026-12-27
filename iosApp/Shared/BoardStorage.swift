@@ -80,7 +80,7 @@ struct SlidePosition: Hashable {
 
 struct SlideOptions: Codable, Equatable {
     static let seconds = [0, 5, 10, 15, 30]
-    var order: [Panel] = [.gold, .rates, .air, .fuel, .attendance, .tickets]
+    var order: [Panel] = [.gold, .rates, .air, .fuel, .attendance, .tickets, .commute]
     var hidden = Set<Panel>()
     // Retain the existing storage key so upgrades preserve Tắt and the chosen number.
     enum CodingKeys: String, CodingKey {
@@ -97,7 +97,7 @@ struct SlideOptions: Codable, Equatable {
     }
 
     func pages(_ board: Dashboard) -> [SlidePosition] {
-        visible.flatMap { panel -> [SlidePosition] in
+        visible.filter { $0 != .commute || board.route != nil || visible.count == 1 }.flatMap { panel -> [SlidePosition] in
             let count = panel == .tickets ? max(1, min(3, board.tickets?.rows.count ?? 0)) : 1
             return (0..<count).map { SlidePosition(panel: panel, ticket: $0) }
         }
@@ -119,9 +119,12 @@ struct Rotation: Codable {
 }
 
 enum SmallPage: Int, Codable, CaseIterable {
-    case calendar, weather, gold, rates, attendance, tickets, air, fuel
+    case calendar, weather, gold, rates, attendance, tickets, air, fuel, commute
     static var allCases: [SmallPage] {
-        [.calendar, .weather, .air, .gold, .rates, .fuel, .attendance, .tickets]
+        [.calendar, .weather, .air, .gold, .rates, .fuel, .attendance, .tickets, .commute]
+    }
+    static func pages(_ hasRoute: Bool) -> [SmallPage] {
+        allCases.filter { $0 != .commute || hasRoute }
     }
 }
 
@@ -129,8 +132,9 @@ struct SmallRotation: Codable {
     let page: SmallPage
     let start: Date
 
-    func current(at date: Date, interval: TimeInterval, advance: Int = 0) -> SmallPage {
+    func current(at date: Date, interval: TimeInterval, advance: Int = 0, hasRoute: Bool = false) -> SmallPage {
+        let pages = SmallPage.pages(hasRoute)
         let steps = interval > 0 ? Int(max(0, date.timeIntervalSince(start)) / interval) : 0
-        return SmallPage.allCases[((SmallPage.allCases.firstIndex(of: page) ?? 0) + steps + advance) % SmallPage.allCases.count]
+        return pages[((pages.firstIndex(of: page) ?? 0) + steps + advance) % pages.count]
     }
 }

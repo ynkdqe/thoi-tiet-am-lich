@@ -9,7 +9,7 @@ extension Panel {
         case .fuel: return URL(string: "https://vietfuel-api.tranqui.workers.dev/api/fuel-prices")
         case .rates: return URL(string: "https://portal.vietcombank.com.vn/Usercontrols/TVPortal.TyGia/pXML.aspx?b=68")
         case .gold: return URL(string: "https://www.vang.today/api/prices")
-        case .attendance, .tickets: return nil
+        case .attendance, .tickets, .commute: return nil
         }
     }
 }

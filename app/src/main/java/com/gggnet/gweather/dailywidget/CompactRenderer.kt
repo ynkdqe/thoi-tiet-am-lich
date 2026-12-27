@@ -18,7 +18,8 @@ internal enum class SmallPage(val icon: Int, val tint: Int, val accent: Int) {
     RATES(R.drawable.daily_exchange, R.drawable.daily_blue, R.color.daily_blue_accent),
     FUEL(R.drawable.daily_fuel, R.drawable.daily_amber, R.color.daily_amber_accent),
     WORK(R.drawable.daily_clock, R.drawable.daily_green, R.color.daily_green_accent),
-    COUNT(R.drawable.daily_tasks, R.drawable.daily_purple, R.color.daily_purple_accent)
+    COUNT(R.drawable.daily_tasks, R.drawable.daily_purple, R.color.daily_purple_accent),
+    COMMUTE(R.drawable.daily_route, R.drawable.daily_blue, R.color.daily_blue_accent)
 }
 
 internal data class SmallCard(
@@ -70,15 +71,17 @@ object CompactRenderer : StyleRenderer {
         val interval = settings.seconds
         val air = Feed.air(context)
         val carousel = RemoteViews(context.packageName, DailyRenderer.flipper(interval))
-        for (page in SmallPage.entries) {
+        val pages = SmallPage.entries.filter { it != SmallPage.COMMUTE || CommuteStore.enabled(context) }
+        for (page in pages) {
             val style = if (page == SmallPage.AIR) AirStyle.forBand(air?.band) else null
             val accent = style?.accent ?: page.accent
             val card = when (page) {
+                SmallPage.COMMUTE -> CommuteStore.card(context)
                 SmallPage.FUEL -> {
                     val fuel = RemoteViews(context.packageName, R.layout.ggg2_fuel)
                     fuel.bindFuel(context, settings.region, true)
-                    fuel.setImageViewBitmap(R.id.daily_dots, DailyRenderer.dots(context, accent, SmallPage.entries.size, page.ordinal))
-                    clicks?.attach(fuel, page.ordinal, SmallPage.entries.size)
+                    fuel.setImageViewBitmap(R.id.daily_dots, DailyRenderer.dots(context, accent, pages.size, page.ordinal))
+                    clicks?.attach(fuel, page.ordinal, pages.size)
                     carousel.addView(R.id.daily_flipper, fuel)
                     continue
                 }
@@ -134,9 +137,9 @@ object CompactRenderer : StyleRenderer {
                     setTextViewTextSize(R.id.mini_value, TypedValue.COMPLEX_UNIT_SP, 11f)
                     setTextViewTextSize(R.id.mini_detail, TypedValue.COMPLEX_UNIT_SP, 11f)
                 }
-                setImageViewBitmap(R.id.daily_dots, DailyRenderer.dots(context, accent, SmallPage.entries.size, page.ordinal))
+                setImageViewBitmap(R.id.daily_dots, DailyRenderer.dots(context, accent, pages.size, page.ordinal))
             }
-            clicks?.attach(view, page.ordinal, SmallPage.entries.size)
+            clicks?.attach(view, page.ordinal, pages.size)
             carousel.addView(R.id.daily_flipper, view)
         }
         root.removeAllViews(R.id.daily_pages)

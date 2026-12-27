@@ -38,6 +38,42 @@ final class DashboardStore: ObservableObject {
     private var airPlace = UserDefaults.standard.string(forKey: "ggg-air-place")
     private var pendingAir = false
     private let codec = DashboardCodec.shared
+    private let routeStorage = PrivateProfile<RouteProfile>(suffix: ".tomtom")
+    @Published private(set) var routeProfile: RouteProfile?
+    @Published private(set) var routeLoading = false
+    private var routeGeneration = UUID()
+
+    func setRoute(_ value: RouteProfile?) throws {
+        if let value, !value.valid { throw URLError(.badURL) }
+        try routeStorage.save(value)
+        if value != nil && routeProfile == value { return }
+        routeGeneration = UUID()
+        routeLoading = false
+        routeProfile = value
+        board.route = value == nil ? nil : RouteState()
+        persist()
+    }
+
+    func refreshRoute(manual: Bool) async {
+        guard !routeLoading else { return }
+        if routeProfile == nil { routeProfile = try? routeStorage.read() }
+        guard let profile = routeProfile, profile.valid else { return }
+        let now = Int64(Date().timeIntervalSince1970)
+        if !manual, let trip = board.route?.summary,
+           now >= trip.stamp, now < trip.validUntil, now - trip.stamp < 900 { return }
+        let token = routeGeneration
+        routeLoading = true
+        defer { if token == routeGeneration { routeLoading = false } }
+        let raw = try? await CommuteClient.shared.load(home: profile.home, office: profile.office,
+            start: profile.start, end: profile.end, key: profile.key, bike: profile.bike)
+        guard token == routeGeneration, !Task.isCancelled, let raw else { return }
+        if let trip = try? JSONDecoder().decode(RouteState.Summary.self, from: Data(raw.utf8)) {
+            board.route = RouteState(summary: trip)
+        } else {
+            board.route = RouteState(summary: board.route?.summary, error: raw)
+        }
+        persist()
+    }
 
     init() {
         let config = URLSessionConfiguration.ephemeral
@@ -46,6 +82,8 @@ final class DashboardStore: ObservableObject {
         config.timeoutIntervalForRequest = 15
         session = URLSession(configuration: config, delegate: NoRedirect(), delegateQueue: nil)
         board = Dashboard.load(BoardStorage.file)
+        routeProfile = try? routeStorage.read()
+        if routeProfile == nil { board.route = nil }
         let markets = Dashboard.load(cache)
         for panel in [Panel.rates, .gold, .air, .fuel] {
             if let stamp = markets.saved[panel] {
@@ -109,6 +147,7 @@ final class DashboardStore: ObservableObject {
         do {
             var markets = board
             markets.clearWork(configured: false)
+            markets.route = nil
             try FileManager.default.createDirectory(at: cache.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(markets).write(to: cache, options: .atomic)
             UserDefaults.standard.set(airPlace, forKey: "ggg-air-place")
@@ -168,6 +207,7 @@ final class DashboardStore: ObservableObject {
             return try JSONDecoder().decode(T.self, from: Data(raw.utf8))
         }
         switch panel {
+        case .commute: return
         case .air:
             board.air = try decode(codec.air(body: body)) as AirReading
         case .fuel:
@@ -187,11 +227,16 @@ final class DashboardStore: ObservableObject {
         board.failures[panel] = nil
     }
 
+    private func refreshRouteIfNeeded(_ panels: [Panel], manual: Bool) async {
+        if panels.contains(.commute) { await refreshRoute(manual: manual) }
+    }
+
     func refresh(manual: Bool = false, panels: [Panel] = Panel.allCases) async {
         guard !loading else { return }
         if locked { readAccount() }
         let token = generation
         loading = true
+        async let trip: Void = refreshRouteIfNeeded(panels, manual: manual)
         if invalidateAirIfNeeded() { persist() }
         let requestedPlace = airPlace
         updateCalendar()
@@ -209,7 +254,7 @@ final class DashboardStore: ObservableObject {
         let day = BoardDay.key(Date(), zone: BoardDay.vietnam)
         if manual && !locked { notice = "" }
         var requests: [(Panel, URLRequest)] = []
-        for panel in panels {
+        for panel in panels where panel != .commute {
             guard token == generation, !Task.isCancelled else { return }
             if panel.personal && account == nil { continue }
             if panel == .air && airPlace == nil { continue }
@@ -268,5 +313,6 @@ final class DashboardStore: ObservableObject {
                 }
             }
         }
+        await trip
     }
 }

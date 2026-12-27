@@ -6,7 +6,7 @@ extension Panel {
         switch self {
         case .air: return .gray
         case .fuel: return .orange
-        case .rates: return .blue
+        case .rates, .commute: return .blue
         case .gold: return .orange
         case .attendance: return .green
         case .tickets: return .purple
@@ -75,7 +75,7 @@ struct PanelCard: View {
         .padding(.horizontal, 10).padding(.vertical, 5)
         .frame(maxWidth: .infinity, minHeight: 52)
         .background(accent.opacity(panel == .air ? 0.2 : 0.13), in: RoundedRectangle(cornerRadius: 14))
-        .privacySensitive(panel.personal)
+        .privacySensitive(panel.personal || panel == .commute)
     }
 
     private var regularContent: some View {

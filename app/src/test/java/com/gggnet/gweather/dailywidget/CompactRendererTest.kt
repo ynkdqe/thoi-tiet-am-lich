@@ -20,7 +20,7 @@ class CompactRendererTest {
     }
 
     @Test fun fixedPagesAndCountOnly() {
-        assertEquals("DATE WEATHER AIR GOLD RATES FUEL WORK COUNT", SmallPage.entries.joinToString(" ") { it.name })
+        assertEquals("DATE WEATHER AIR GOLD RATES FUEL WORK COUNT COMMUTE", SmallPage.entries.joinToString(" ") { it.name })
         for (count in listOf(0L, 127L)) {
             val data = DailyData(tickets = WorkTicketData(count, "PRIVATE", "Secret"))
             assertEquals(SmallCard("Ticket", count.toString(), "Cần xử lý"),

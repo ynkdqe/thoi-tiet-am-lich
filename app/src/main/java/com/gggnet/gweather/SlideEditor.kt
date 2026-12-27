@@ -37,7 +37,8 @@ internal fun SlideEditor(palette: AdaptivePalette, data: DailyData?) {
     Text("Thẻ trên widget", color = palette.textPrimary, style = MaterialTheme.typography.titleMedium)
     val revision by Feed.revision.collectAsState()
     LaunchedEffect(Unit) { Feed.entries.forEach { it.enqueue(context) } }
-    key(settings, data, revision) {
+    val routeRevision by com.gggnet.gweather.dailywidget.CommuteStore.revision.collectAsState()
+    key(settings, data, revision, routeRevision) {
         AndroidView(modifier = Modifier.fillMaxWidth().height(152.dp), factory = { ctx ->
             FrameLayout(ctx).apply {
                 val view = DailyRenderer.build(ctx, settings).apply(ctx, this)

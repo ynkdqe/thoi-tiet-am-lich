@@ -63,26 +63,34 @@ struct Account: Codable {
 }
 
 enum AccountStore {
-    private static var query: [String: Any] {
+    static func read() throws -> Account? { try PrivateProfile<Account>(suffix: ".nda").read() }
+    static func save(_ account: Account?) throws {
+        if let account, !account.valid { throw URLError(.badURL) }
+        try PrivateProfile<Account>(suffix: ".nda").save(account)
+    }
+}
+
+struct PrivateProfile<Value: Codable> {
+    let suffix: String
+    private var query: [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
-         kSecAttrService as String: Bundle.main.bundleIdentifier! + ".nda",
+         kSecAttrService as String: Bundle.main.bundleIdentifier! + suffix,
          kSecAttrAccount as String: "ggg"]
     }
 
-    static func read() throws -> Account? {
+    func read() throws -> Value? {
         var filter = query
         filter[kSecReturnData as String] = true
         var item: CFTypeRef?
         let status = SecItemCopyMatching(filter as CFDictionary, &item)
         if status == errSecItemNotFound { return nil }
         guard status == errSecSuccess, let data = item as? Data else { throw CocoaError(.fileReadNoPermission) }
-        return try JSONDecoder().decode(Account.self, from: data)
+        return try JSONDecoder().decode(Value.self, from: data)
     }
 
-    static func save(_ account: Account?) throws {
+    func save(_ account: Value?) throws {
         let status: OSStatus
         if let account {
-            guard account.valid else { throw URLError(.badURL) }
             let fields: [String: Any] = [
                 kSecValueData as String: try JSONEncoder().encode(account),
                 kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly

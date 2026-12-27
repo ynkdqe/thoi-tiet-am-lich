@@ -23,6 +23,14 @@ Trên Android, khi mở ứng dụng hoặc chọn **Kiểm tra cập nhật**, 
 
 Trên iOS từ 1.2.0, app kiểm tra lúc mở hoặc khi chọn **GWeather → Thông tin ứng dụng → Kiểm tra cập nhật**. App so sánh phiên bản IPA và mở trang tải khi có bản mới. Dùng Sideloadly để ký và cài trên máy tính.
 
+## Thời gian di chuyển từ 1.3.0
+
+1. Tạo khóa riêng trên [TomTom](https://developer.tomtom.com/) với quyền [Routing](https://docs.tomtom.com/routing-api/documentation/tomtom-maps/v1/calculate-route) và [Geocoding](https://docs.tomtom.com/search-api/documentation/geocoding-service/geocode) nếu nhập địa chỉ.
+2. Mở **GWeather → Cấu hình TomTom** trong phần cài đặt Android hoặc tab GWeather trên iPhone. Nhập khóa và hai địa điểm nhà, công ty. Dùng địa chỉ chi tiết ở Việt Nam hoặc cặp vĩ độ, kinh độ dạng thập phân cách nhau bằng dấu phẩy. Ứng dụng lấy kết quả tìm kiếm đầu tiên. Nếu sai vị trí, hãy dùng tọa độ.
+3. Chọn ô tô hoặc xe máy, đặt hai giờ khởi hành khác nhau theo định dạng HH:mm và lưu. Thẻ tự chọn chiều có giờ khởi hành gần nhất, kể cả ca đêm. Thời gian hiển thị là ước tính nếu đi ngay. Có thể cập nhật thủ công hoặc mở Google Maps từ cấu hình.
+
+Mỗi lần tính gửi hai điểm đến TomTom, dùng một yêu cầu tìm đường và tối đa hai yêu cầu tra địa chỉ. Ứng dụng không theo dõi GPS nền. Khóa và hai điểm được bảo vệ bằng Android Keystore hoặc iOS Keychain. Widget chỉ nhận tóm tắt. Android lên lịch cập nhật mỗi 30 phút. Trên iOS, hãy mở ứng dụng để cập nhật nếu hệ thống trì hoãn tác vụ nền. Bản Sideloadly cần quyền chia sẻ Keychain giữa app và widget.
+
 ## Phiên bản và chọn nền tảng
 
 Mỗi nền tảng có phiên bản MAJOR.MINOR.PATCH và số build riêng. Tăng phiên bản trong `app/build.gradle.kts` cho Android và `iosApp/project.yml` cho iOS. Tăng cả số build tương ứng.

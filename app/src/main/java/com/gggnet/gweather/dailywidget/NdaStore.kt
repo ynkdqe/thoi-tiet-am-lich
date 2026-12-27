@@ -1,17 +1,9 @@
 package com.gggnet.gweather.dailywidget
 
 import android.content.Context
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
-import android.util.AtomicFile
 import com.gggnet.gweather.dailywidget.data.DailyData
 import com.gggnet.gweather.dailywidget.data.NdaConfig
 import com.gggnet.gweather.dailywidget.data.dailyJson
-import java.security.KeyStore
-import javax.crypto.Cipher
-import javax.crypto.KeyGenerator
-import javax.crypto.SecretKey
-import javax.crypto.spec.GCMParameterSpec
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -22,31 +14,13 @@ internal class NdaSnapshot(val config: NdaConfig? = null, val data: DailyData = 
 
 // Keep credentials and their matching display cache in one atomic, non-backed-up record.
 internal object NdaStore {
-    private const val alias = "ggg_nda_v1"
+    private val storage = PrivateRecord("ggg_nda_v1")
     val state = MutableStateFlow<NdaSnapshot?>(null)
-
-    private fun file(context: Context) = AtomicFile(context.noBackupFilesDir.resolve(alias))
-
-    private fun secret(): SecretKey {
-        val keys = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        return keys.getKey(alias, null) as? SecretKey ?: KeyGenerator.getInstance("AES", "AndroidKeyStore").run {
-            init(KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .build())
-            generateKey()
-        }
-    }
 
     @Synchronized
     fun read(context: Context): NdaSnapshot {
         state.value?.let { return it }
-        val storage = file(context)
-        if (!storage.baseFile.exists()) return NdaSnapshot().also { state.value = it }
-        val bytes = storage.readFully()
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, secret(), GCMParameterSpec(128, bytes, 0, 12))
-        val json = cipher.doFinal(bytes, 12, bytes.size - 12).decodeToString()
+        val json = storage.read(context) ?: return NdaSnapshot().also { state.value = it }
         return dailyJson.decodeFromString<NdaSnapshot>(json).also { state.value = it }
     }
 
@@ -74,8 +48,7 @@ internal object NdaStore {
     fun configure(context: Context, config: NdaConfig?) {
         val snapshot = NdaSnapshot(config)
         if (config == null) {
-            file(context).delete()
-            check(!file(context).baseFile.exists())
+            storage.delete(context)
         } else write(context, snapshot)
         state.value = snapshot
     }
@@ -90,19 +63,6 @@ internal object NdaStore {
     }
 
     private fun write(context: Context, snapshot: NdaSnapshot) {
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, secret())
-        check(cipher.iv.size == 12)
-        val bytes = cipher.doFinal(dailyJson.encodeToString(snapshot).encodeToByteArray())
-        val storage = file(context)
-        val stream = storage.startWrite()
-        try {
-            stream.write(cipher.iv)
-            stream.write(bytes)
-            storage.finishWrite(stream)
-        } catch (e: Exception) {
-            storage.failWrite(stream)
-            throw e
-        }
+        storage.write(context, dailyJson.encodeToString(snapshot))
     }
 }

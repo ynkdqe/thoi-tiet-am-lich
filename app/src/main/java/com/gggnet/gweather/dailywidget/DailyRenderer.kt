@@ -111,7 +111,9 @@ object DailyRenderer : StyleRenderer {
 
         val tickets = data.tickets
         val rows = tickets?.rows.orEmpty()
-        val pages = settings.pages(rows.size)
+        val pages = settings.pages(rows.size).let { all ->
+            if (CommuteStore.enabled(context) || all.size == 1) all else all.filterNot { it.slide == Slide.COMMUTE }
+        }
         val layout = flipper(if (pages.size == 1) 0 else settings.seconds)
         val carousel = RemoteViews(context.packageName, layout)
         carousel.removeAllViews(R.id.daily_flipper)
@@ -124,6 +126,11 @@ object DailyRenderer : StyleRenderer {
                 if (pages.size == 1) setViewVisibility(R.id.daily_dots, View.GONE)
                 else setImageViewBitmap(R.id.daily_dots, dots(context, accent, pages.size, index))
                 when (page.slide) {
+                    Slide.COMMUTE -> {
+                        val trip = CommuteStore.card(context)
+                        setTextViewText(R.id.trip_title, listOfNotNull(trip.title, trip.value, trip.first).joinToString(" · "))
+                        setTextViewText(R.id.trip_detail, trip.detail + " · TomTom")
+                    }
                     Slide.FUEL -> bindFuel(context, settings.region, false)
                     Slide.AIR -> {
                         setInt(R.id.air_container, "setBackgroundResource", style.background)

@@ -47,7 +47,7 @@ struct GGGSettings: View {
                     Text("Widget GWeather")
                 } footer: {
                     #if GGG_SIDELOAD
-                    if store.sharingFailed && store.account != nil {
+                    if store.sharingFailed && (store.account != nil || store.routeProfile != nil) {
                         Text("Không ghi được dữ liệu cho widget. Kiểm tra quyền Keychain Sharing khi ký lại IPA. Bạn vẫn có thể xem mục Công việc bên dưới.").foregroundStyle(.orange)
                     }
                     Text("Widget tự lấy vị trí và dữ liệu công khai. Thứ tự thẻ, giờ công và ticket chỉ đồng bộ nếu bản ký cho phép chia sẻ Keychain. Nếu thẻ báo chưa đồng bộ, mở tab GWeather để xem mục Công việc.")
@@ -55,16 +55,17 @@ struct GGGSettings: View {
                     Text("Vuốt để chọn thẻ trên widget. Giờ công và tên ticket có thể hiện trên màn hình chính.")
                     #endif
                 }
+                CommuteSection(store: store)
                 slideEditor
                 #if !GGG_SIDELOAD
                 Section("GWeather 2 · 2×2") {
                     Button("Chuyển trang GWeather 2") {
                         let now = Date()
-                        let next = BoardStorage.smallRotation.current(at: now, interval: options.widgetInterval, advance: 1)
+                        let next = BoardStorage.smallRotation.current(at: now, interval: options.widgetInterval, advance: 1, hasRoute: store.board.route != nil)
                         BoardStorage.smallRotation = SmallRotation(page: next, start: now)
                         WidgetCenter.shared.reloadTimelines(ofKind: "GWeather2")
                     }
-                    Text("Tám trang cố định, dùng chung thời gian tự chuyển. Chấm công và số ticket vẫn hiện khi bạn ẩn thẻ trên GWeather.")
+                    Text("Tám trang và thẻ di chuyển khi có tuyến, dùng chung thời gian tự chuyển. Chấm công và số ticket vẫn hiện khi bạn ẩn thẻ trên GWeather.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 #endif

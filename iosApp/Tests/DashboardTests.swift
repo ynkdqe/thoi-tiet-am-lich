@@ -16,6 +16,27 @@ final class DashboardTests: XCTestCase {
 
     private let now = Date(timeIntervalSince1970: 1738081800)
 
+    func testRouteSummaryWithoutWorkAccount() throws {
+        var board = Dashboard()
+        let options = SlideOptions()
+        XCTAssertFalse(options.pages(board).contains { $0.panel == .commute })
+        XCTAssertFalse(SmallPage.pages(false).contains(.commute))
+        let stamp = Int64(now.timeIntervalSince1970)
+        board.route = RouteState(summary: .init(title: "Đi làm", duration: "20 phút",
+            distance: "8 km", arrival: "08:20", delay: "+3 phút", stamp: stamp, validUntil: stamp + 1800))
+        let data = try JSONEncoder().encode(WidgetWork(board, options: options))
+        let widget = Dashboard().mergingWork(try JSONDecoder().decode(WidgetWork.self, from: data))
+        XCTAssertFalse(widget.configured)
+        XCTAssertTrue(options.pages(widget).contains { $0.panel == .commute })
+        XCTAssertTrue(SmallPage.pages(widget.route != nil).contains(.commute))
+        let route = try XCTUnwrap(widget.route)
+        XCTAssertEqual(route.line(at: now).badge, "20 phút")
+        let expired = route.line(at: now.addingTimeInterval(1800))
+        XCTAssertTrue(expired.stale)
+        XCTAssertFalse(expired.text.contains("08:20"))
+        XCTAssertNil(widget.mergingWork(nil).route)
+    }
+
     func testStandaloneSlidesAndPrivateSummary() throws {
         var board = Dashboard()
         board.configured = true
@@ -115,7 +136,7 @@ final class DashboardTests: XCTestCase {
         options.order = [.tickets, .gold, .rates, .attendance]
         options.hidden = [.rates]
         options.addMissingPanels()
-        XCTAssertEqual(options.visible, [.tickets, .gold, .attendance, .air, .fuel])
+        XCTAssertEqual(options.visible, [.tickets, .gold, .attendance, .air, .fuel, .commute])
         var board = Dashboard()
         board.air = AirReading(aqi: 82, pm25: nil, band: 1, label: "Trung bình", advice: "Nếu nhạy cảm, chú ý khi vận động")
         board.fuel = FuelSheet(date: "2026-12-24", rows: [.init(label: "E5 RON 92-II", region1: 17900, region2: nil)])

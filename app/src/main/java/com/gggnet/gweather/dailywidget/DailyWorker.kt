@@ -62,6 +62,7 @@ class DailyWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         Feed.entries.forEach { it.enqueue(applicationContext, manual) }
         // A header tap already refreshes weather in LocationRefreshActivity (foreground GPS).
         coroutineScope {
+            launch { refreshSource { CommuteStore.refresh(applicationContext, manual) } }
             if (!manual) launch(Dispatchers.IO) {
                 refreshSource { WeatherService.syncWeather(applicationContext, reuseMillis = 15 * 60_000L) }
             }
