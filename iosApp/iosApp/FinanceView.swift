@@ -87,26 +87,41 @@ struct FinanceView: View {
         if !rows.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
                 Text(title).font(.headline)
-                Grid(horizontalSpacing: 8, verticalSpacing: 10) {
-                    GridRow {
-                        Text(transfer ? "Mã" : "Loại").gridColumnAlignment(.leading)
-                        Text("Mua").gridColumnAlignment(.trailing)
-                        if transfer { Text("Mua CK").gridColumnAlignment(.trailing) }
-                        Text("Bán").gridColumnAlignment(.trailing)
-                    }.font(.caption.bold()).foregroundStyle(.secondary)
-                    ForEach(rows) { row in
-                        Divider().gridCellUnsizedAxes(.horizontal)
-                        GridRow {
+                ViewThatFits(in: .horizontal) {
+                    priceGrid(rows, transfer: transfer)
+                    VStack(alignment: .leading, spacing: 10) {
+                        ForEach(rows) { row in
+                            Divider()
                             Text(row.name).fontWeight(.semibold)
-                            Text(price(row.buy))
-                            if transfer { Text(price(row.transfer)) }
-                            Text(price(row.sell))
+                            LabeledContent("Mua", value: price(row.buy))
+                            if transfer { LabeledContent("Mua CK", value: price(row.transfer)) }
+                            LabeledContent("Bán", value: price(row.sell))
                         }
                     }
-                }.font(.footnote.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
+                }.font(.footnote.monospacedDigit())
             }
             .frame(maxWidth: .infinity, alignment: .leading).padding()
             .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
         }
+    }
+
+    private func priceGrid(_ rows: [MarketRow], transfer: Bool) -> some View {
+        Grid(horizontalSpacing: 8, verticalSpacing: 10) {
+            GridRow {
+                Text(transfer ? "Mã" : "Loại").gridColumnAlignment(.leading)
+                Text("Mua").frame(maxWidth: .infinity, alignment: .trailing)
+                if transfer { Text("Mua CK").frame(maxWidth: .infinity, alignment: .trailing) }
+                Text("Bán").frame(maxWidth: .infinity, alignment: .trailing)
+            }.font(.caption.bold()).foregroundStyle(.secondary)
+            ForEach(rows) { row in
+                Divider().gridCellUnsizedAxes(.horizontal)
+                GridRow {
+                    Text(row.name).fontWeight(.semibold)
+                    Text(price(row.buy)).frame(maxWidth: .infinity, alignment: .trailing)
+                    if transfer { Text(price(row.transfer)).frame(maxWidth: .infinity, alignment: .trailing) }
+                    Text(price(row.sell)).frame(maxWidth: .infinity, alignment: .trailing)
+                }
+            }
+        }.lineLimit(1).minimumScaleFactor(0.85)
     }
 }

@@ -166,7 +166,11 @@ struct Dashboard: Codable {
     func line(_ panel: Panel, at now: Date, ticket: Int = 0) -> CardLine {
         var line = CardLine(title: panel.title, text: "Chưa có dữ liệu")
         if panel.personal && !configured {
+            #if GGG_STANDALONE_WIDGET
+            line.text = "Chưa đồng bộ · Mở GGG để xem"
+            #else
             line.text = "Cấu hình GGG trong ứng dụng"
+            #endif
             return line
         }
         if let code = failures[panel] {

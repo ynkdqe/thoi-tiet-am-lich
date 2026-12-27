@@ -34,7 +34,7 @@ private struct BoardProvider: TimelineProvider {
 
     private func entries() -> [BoardEntry] {
         let now = Date()
-        let board = Dashboard.load(BoardStorage.file)
+        let board = BoardStorage.widgetBoard()
         let forecast = WeatherFile.widget?.snapshot()
         let rotation = BoardStorage.rotation
         let square = small ? BoardStorage.smallRotation : nil
@@ -96,7 +96,7 @@ struct GGGWidget: Widget {
             .boardSurface()
         }
         .configurationDisplayName("GGG")
-        .description("Thời tiết, lịch âm, AQI, vàng, tỉ giá và xăng dầu.")
+        .description("Thời tiết, lịch âm, AQI, vàng, tỉ giá, xăng dầu, chấm công và ticket.")
         .supportedFamilies([.systemMedium])
     }
 }
@@ -161,7 +161,7 @@ struct SmallGGGWidget: Widget {
             .boardSurface()
         }
         .configurationDisplayName("GGG 2")
-        .description("Lịch, thời tiết, AQI, vàng, tỉ giá và xăng dầu.")
+        .description("Lịch, thời tiết, AQI, vàng, tỉ giá, xăng dầu, chấm công và ticket.")
         .supportedFamilies([.systemSmall])
     }
 }

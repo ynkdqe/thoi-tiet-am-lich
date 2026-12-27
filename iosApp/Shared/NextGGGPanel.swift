@@ -11,7 +11,7 @@ struct NextGGGPanel: AppIntent {
     func perform() async throws -> some IntentResult {
         let now = Date()
         let options = BoardStorage.settings
-        let pages = options.pages(Dashboard.load(BoardStorage.file))
+        let pages = options.pages(BoardStorage.widgetBoard())
         let next = BoardStorage.rotation.page(at: now, pages: pages, interval: options.interval, advance: 1)
         BoardStorage.select(next, at: now)
         WidgetCenter.shared.reloadTimelines(ofKind: "GGG")

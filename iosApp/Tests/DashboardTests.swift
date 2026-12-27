@@ -4,6 +4,37 @@ import Foundation
 final class DashboardTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1738081800)
 
+    func testStandaloneSlidesAndPrivateSummary() throws {
+        var board = Dashboard()
+        board.configured = true
+        board.workDay = "2025-01-28"
+        board.attendance = Punches(checkIn: "08:05", checkOut: nil, status: "Đúng giờ", late: false, detail: nil)
+        board.tickets = PendingTasks(openCount: 4, ticketId: "#1", title: "Một",
+            more: (2...4).map { TicketItem(ticketId: "#\($0)", title: nil) })
+        board.saved = [.attendance: now, .tickets: now, .gold: now]
+        let data = try JSONEncoder().encode(WidgetWork(board, options: SlideOptions()))
+        let summary = try JSONDecoder().decode(WidgetWork.self, from: data)
+        XCTAssertNil(summary.saved[.gold])
+        var local = Dashboard()
+        local.saved[.gold] = now.addingTimeInterval(-60)
+        let widget = local.mergingWork(summary)
+        XCTAssertEqual(widget.saved[.gold], local.saved[.gold])
+        XCTAssertEqual(widget.attendance?.checkIn, "08:05")
+        XCTAssertEqual(widget.tickets?.openCount, 4)
+        XCTAssertEqual(widget.tickets?.rows.count, 3)
+        XCTAssertEqual(summary.options.pages(widget).map(\.panel),
+                       [.gold, .rates, .air, .fuel, .attendance, .tickets, .tickets, .tickets])
+        let disconnected = widget.mergingWork(nil)
+        XCTAssertNil(disconnected.attendance)
+        XCTAssertNil(disconnected.tickets)
+        XCTAssertEqual(SlideOptions().pages(disconnected).count, 6)
+        board.fail(.tickets, code: 403)
+        let denied = widget.mergingWork(WidgetWork(board, options: SlideOptions()))
+        XCTAssertNil(denied.attendance)
+        XCTAssertNil(denied.tickets)
+        XCTAssertEqual(denied.failures[.attendance], 403)
+    }
+
     func testSmallRotationIncludesAllEightPages() {
         let rotation = SmallRotation(page: .calendar, start: now)
         let sequence = (0...8).map { step in

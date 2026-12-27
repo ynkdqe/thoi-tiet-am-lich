@@ -34,7 +34,7 @@ enum BoardStorage {
     static var settings: SlideOptions {
         get {
             #if GGG_STANDALONE_WIDGET
-            return SlideOptions(hidden: [.attendance, .tickets])
+            return WorkBridge.read()?.options ?? SlideOptions()
             #else
             guard let data = defaults.data(forKey: "ggg-options"),
                   var value = try? JSONDecoder().decode(SlideOptions.self, from: data),
@@ -49,6 +49,14 @@ enum BoardStorage {
             defaults.set(try? JSONEncoder().encode(newValue), forKey: "ggg-options")
             select(SlidePosition(panel: newValue.visible.first ?? .gold))
         }
+    }
+
+    static func widgetBoard() -> Dashboard {
+        #if GGG_STANDALONE_WIDGET
+        return Dashboard.load(file).mergingWork(WorkBridge.read())
+        #else
+        return Dashboard.load(file)
+        #endif
     }
 
     static var rotation: Rotation {
@@ -107,11 +115,7 @@ struct Rotation: Codable {
 enum SmallPage: Int, Codable, CaseIterable {
     case calendar, weather, gold, rates, attendance, tickets, air, fuel
     static var allCases: [SmallPage] {
-        #if GGG_STANDALONE_WIDGET
-        return [.calendar, .weather, .air, .gold, .rates, .fuel]
-        #else
-        return [.calendar, .weather, .air, .gold, .rates, .fuel, .attendance, .tickets]
-        #endif
+        [.calendar, .weather, .air, .gold, .rates, .fuel, .attendance, .tickets]
     }
 }
 

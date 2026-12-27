@@ -6,12 +6,14 @@
 
 1. Mở **Actions → Build Sideloadly IPA** trên GitHub. Chọn lần chạy thành công của `main`, tải artifact **GGG-IPA** rồi giải nén. Có thể dùng **Run workflow** để chạy thủ công. Workflow dùng runner macOS, JDK 17, Xcode và XcodeGen. Không nhập tài khoản Apple vào GitHub.
 2. Cài [Sideloadly](https://sideloadly.io/), kết nối iPhone chạy iOS 16 trở lên với máy tính, mở khóa và tin cậy máy tính. Chọn thiết bị trong Sideloadly. Kéo `GGG_V<phiên bản>.ipa` vào, nhập tài khoản Apple trong Sideloadly rồi chọn **Start**. Giữ extension nếu cần widget. Dùng `GGG_V<phiên bản>-Lite.ipa` khi gặp lỗi ký extension hoặc khi chỉ cần ứng dụng. Hai bản dùng cùng mã ứng dụng, nên cài một bản tại một thời điểm.
-3. Trên iPhone, làm theo yêu cầu tin cậy nhà phát triển và bật Chế độ nhà phát triển nếu iOS yêu cầu. IPA chưa ký chỉ dùng để Sideloadly ký lại. Thời hạn sử dụng phụ thuộc hồ sơ ký.
+3. Trên iPhone, làm theo yêu cầu tin cậy nhà phát triển và bật Chế độ nhà phát triển nếu iOS yêu cầu. Cả hai IPA cần được ký lại để cài trên thiết bị. Thời hạn sử dụng phụ thuộc hồ sơ ký.
 4. Với bản có widget, mở **Trang chủ** trong GGG, chọn định vị, cấp quyền vị trí khi sử dụng rồi thêm widget trên màn hình chính. Cho phép cả widget dùng vị trí khi iOS hỏi. Xem [quyền vị trí của WidgetKit](https://developer.apple.com/documentation/widgetkit/accessing-location-information-in-widgets).
 
 Widget lấy vị trí gần đúng từ iPhone và tự gọi Open-Meteo. Không đặt sẵn thành phố. Khi chưa có quyền, widget vẫn xem được lịch, vàng, tỉ giá và xăng dầu. Nếu tạm thời chưa lấy được vị trí mới, widget có thể hiện bản lưu gần nhất. Widget không ghi tọa độ vào bản tóm tắt. WidgetKit quyết định lịch cập nhật thực tế.
 
-Ứng dụng và extension có bộ nhớ riêng. Trong bản Sideloadly, địa điểm nhập tay, cấu hình thẻ, vùng giá xăng, chấm công và ticket trong app không đồng bộ sang widget. GGG 2 có sáu trang công khai. Thẻ giá xăng trên widget dùng Vùng 1. Bản Lite không có widget.
+GGG có sáu thẻ mặc định, GGG 2 có tám trang. Widget dùng Vùng 1 và vị trí riêng. Bản Lite không có widget.
+
+Bản có widget dùng chữ ký ad hoc làm mẫu. Khi ký lại, cả hai target cần giữ nhóm Keychain `<AppIdentifierPrefix>.vn.mrwind.WeatherLunar.summary` với cùng tiền tố thật thay cho `0000000000` và giữ nhóm mặc định riêng của mỗi target ở vị trí đầu. App chỉ chia sẻ thứ tự thẻ, khoảng chuyển, giờ công và tối đa ba ticket cùng tổng số, không chia sẻ khóa API. Sau khi cài, mở GGG và đồng bộ. Nếu công cụ ký loại quyền chia sẻ, thẻ vẫn hiện nhưng báo chưa đồng bộ. Xem dữ liệu ở mục Công việc trong ứng dụng hoặc dùng bản Xcode có App Group. Kiểm tra cả việc xóa tài khoản và đổi thứ tự thẻ trên máy thật.
 
 Để tự đóng gói trên Mac, chạy `bash scripts/build-ipa.sh` từ thư mục gốc. Xem hai file trong `build/ipa/`. Chạy lại XcodeGen với `iosApp/project.yml` trước khi dùng Xcode cho bản App Group thông thường.
 

@@ -46,7 +46,10 @@ struct GGGSettings: View {
                     Text("Widget GGG")
                 } footer: {
                     #if GGG_SIDELOAD
-                    Text("Các tùy chọn này chỉ áp dụng trong ứng dụng. Widget (nếu có) tự tải dữ liệu công khai và dùng vị trí của iPhone. Để cấp quyền, chọn định vị trên Trang chủ rồi cho phép widget sử dụng vị trí.")
+                    if store.sharingFailed && store.account != nil {
+                        Text("Không ghi được dữ liệu cho widget. Kiểm tra quyền Keychain Sharing khi ký lại IPA. Bạn vẫn có thể xem mục Công việc bên dưới.").foregroundStyle(.orange)
+                    }
+                    Text("Widget tự lấy vị trí và dữ liệu công khai. Thứ tự thẻ, giờ công và ticket chỉ đồng bộ nếu bản ký cho phép chia sẻ Keychain. Nếu thẻ báo chưa đồng bộ, mở tab GGG để xem mục Công việc.")
                     #else
                     Text("Vuốt để chọn thẻ trên widget. Giờ công và tên ticket có thể hiện trên màn hình chính.")
                     #endif
@@ -157,6 +160,9 @@ struct GGGSettings: View {
                     BoardStorage.smallRotation = SmallRotation(page: .calendar, start: Date())
                 }
                 BoardStorage.settings = value
+                #if GGG_SIDELOAD
+                store.shareWork(value)
+                #endif
                 WidgetCenter.shared.reloadTimelines(ofKind: "GGG2")
                 page = value.pages(store.board).first ?? SlidePosition(panel: .gold)
                 WidgetCenter.shared.reloadTimelines(ofKind: "GGG")

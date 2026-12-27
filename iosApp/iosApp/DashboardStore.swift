@@ -24,6 +24,14 @@ final class DashboardStore: ObservableObject {
     @Published private(set) var locked = false
     @Published private(set) var loading = false
     @Published var notice = ""
+    #if GGG_SIDELOAD
+    @Published private(set) var sharingFailed = false
+
+    func shareWork(_ options: SlideOptions) {
+        guard !locked else { return }
+        sharingFailed = !WorkBridge.publish(board, options: options)
+    }
+    #endif
     private let cache = URL.applicationSupportDirectory.appendingPathComponent("market-cache.json")
     private let session: URLSession
     private var generation = UUID()
@@ -95,6 +103,9 @@ final class DashboardStore: ObservableObject {
     }
 
     private func persist() {
+        #if GGG_SIDELOAD
+        shareWork(BoardStorage.settings)
+        #endif
         do {
             var markets = board
             markets.clearWork(configured: false)
@@ -128,6 +139,9 @@ final class DashboardStore: ObservableObject {
             try FileManager.default.removeItem(at: file)
         }
         board.clearWork(configured: false)
+        #if GGG_SIDELOAD
+        WorkBridge.remove()
+        #endif
         WidgetCenter.shared.reloadTimelines(ofKind: "GGG")
         WidgetCenter.shared.reloadTimelines(ofKind: "GGG2")
         try AccountStore.save(next)

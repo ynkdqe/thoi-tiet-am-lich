@@ -61,9 +61,31 @@ pack() {
   mv "$work/$1.ipa" "$output"
   echo "$1.ipa (build $number)"
 }
-pack "$name"
 mv "$app/PlugIns" "$work/PlugIns"
 pack "$name-Lite"
+mv "$work/PlugIns" "$app/PlugIns"
+
+# Keep a private default group per target and request an additional group
+# only for the widget summary. The personal signer must remap the prefix.
+# Neither this ad-hoc signature nor the placeholder grants device access.
+for bundle in "$widget" "$app"; do
+  identifier=$(read_key "$bundle" CFBundleIdentifier)
+  cat > "$work/summary.plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>application-identifier</key><string>0000000000.$identifier</string>
+  <key>com.apple.developer.team-identifier</key><string>0000000000</string>
+  <key>keychain-access-groups</key><array>
+    <string>0000000000.$identifier</string>
+    <string>0000000000.vn.mrwind.WeatherLunar.summary</string>
+  </array>
+</dict></plist>
+EOF
+  codesign --force --sign - --timestamp=none --entitlements "$work/summary.plist" "$bundle"
+  codesign --display --entitlements - "$bundle" | grep -q 'vn.mrwind.WeatherLunar.summary'
+done
+codesign --verify --deep --strict "$app"
+pack "$name"
 if [[ -n ${GITHUB_STEP_SUMMARY:-} ]]; then
   printf 'GGG %s (%s) · iPhone arm64 · Sideloadly\n\n- %s.ipa\n- %s-Lite.ipa\n' "$version" "$number" "$name" "$name" >> "$GITHUB_STEP_SUMMARY"
 fi
