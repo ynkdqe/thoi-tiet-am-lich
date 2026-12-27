@@ -25,8 +25,8 @@ android {
         applicationId = "com.mrwind.vn"
         minSdk = 24
         targetSdk = 35
-        versionCode = 31 + providers.gradleProperty("ciBuildNumber").getOrElse("0").toInt()
-        versionName = "13.18"
+        versionCode = 32 + providers.gradleProperty("ciBuildNumber").getOrElse("0").toInt()
+        versionName = "13.19"
         resValue("string", "app_name", appDisplayName)
         // Chỉ giữ chuỗi tiếng Việt + tiếng Anh của các thư viện (androidx / Material mang theo hàng chục ngôn ngữ).
         // AGP 8.7.x dùng resourceConfigurations; androidResources.localeFilters chỉ có từ AGP 8.8.

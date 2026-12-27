@@ -3,15 +3,7 @@ name: Build Sideloadly IPA
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'codex/ios-*']
-    paths:
-      - 'iosApp/**'
-      - 'shared/**'
-      - 'gradle/**'
-      - '*.gradle.kts'
-      - 'gradle.properties'
-      - 'scripts/build-ipa.sh'
-      - '.github/workflows/build_ipa.yml'
+    branches: [main]
 
 permissions:
   contents: read
