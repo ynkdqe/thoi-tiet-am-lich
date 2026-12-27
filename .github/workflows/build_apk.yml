@@ -25,39 +25,10 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
-      - name: Select debug fallback
-        id: fallback
-        env:
-          NO_RELEASE_KEYS: ${{ !secrets.RELEASE_KEYSTORE_BASE64 && !secrets.RELEASE_STORE_PASSWORD && !secrets.RELEASE_KEY_ALIAS && !secrets.RELEASE_KEY_PASSWORD }}
-          HAS_DEBUG_KEY: ${{ secrets.GGG_DEBUG_KEYSTORE_BASE64 != '' }}
-        run: |
-          if [[ $GITHUB_REF == refs/heads/main && $NO_RELEASE_KEYS == true && $HAS_DEBUG_KEY == true ]]; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-          fi
       - name: Run JVM tests
         run: |
-          tasks=(:shared:jvmTest :app:testDebugUnitTest)
-          if [[ "${{ steps.fallback.outputs.enabled }}" == true ]]; then
-            tasks+=(:app:assembleDebug)
-          fi
-          ./gradlew "${tasks[@]}" -PciBuildNumber="$GITHUB_RUN_NUMBER" --no-daemon --max-workers=2 \
+          ./gradlew :shared:jvmTest :app:testDebugUnitTest -PciBuildNumber="$GITHUB_RUN_NUMBER" --no-daemon --max-workers=2 \
             -Dorg.gradle.jvmargs="$CI_GRADLE_OPTS" -Pkotlin.compiler.execution.strategy=in-process
-
-      - name: Sign installable debug APK and verify upgrade certificate
-        id: debug
-        if: steps.fallback.outputs.enabled == 'true'
-        env:
-          GGG_DEBUG_KEYSTORE_BASE64: ${{ secrets.GGG_DEBUG_KEYSTORE_BASE64 }}
-          GGG_DEBUG_CERT_SHA256: ${{ vars.GGG_DEBUG_CERT_SHA256 }}
-        run: bash scripts/ci-debug-apk.sh
-
-      - name: Upload installable debug APK
-        if: steps.fallback.outputs.enabled == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: GGG-APK-debug
-          path: ${{ steps.debug.outputs.path }}
-          if-no-files-found: error
 
   build:
     needs: test
@@ -106,6 +77,25 @@ jobs:
         with:
           name: GGG-APK-${{ steps.signing.outputs.mode }}
           path: ${{ steps.apk.outputs.path }}
+          if-no-files-found: error
+
+      - name: Sign release with the existing upgrade key when release secrets are absent
+        if: github.ref == 'refs/heads/main' && steps.signing.outputs.mode == 'unsigned'
+        id: compatibility
+        env:
+          GGG_DEBUG_KEYSTORE_BASE64: ${{ secrets.GGG_DEBUG_KEYSTORE_BASE64 }}
+          GGG_DEBUG_CERT_SHA256: ${{ vars.GGG_DEBUG_CERT_SHA256 }}
+        run: |
+          if [[ -n "$GGG_DEBUG_KEYSTORE_BASE64" ]]; then
+            bash scripts/ci-debug-apk.sh
+          fi
+
+      - name: Upload compatible signed release
+        if: steps.compatibility.outputs.path != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: GGG-APK-signed
+          path: ${{ steps.compatibility.outputs.path }}
           if-no-files-found: error
 
       - name: Upload R8 mapping

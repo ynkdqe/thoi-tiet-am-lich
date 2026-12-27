@@ -63,10 +63,9 @@ object UpdateHelper {
     @Volatile
     private var checkedThisLaunch = false
     private const val KEY_LAST_ANNOUNCED = "last_announced_version"
-    private const val RELEASES_API =
-        "https://api.github.com/repos/duynghiduc2000-vn/thoi-tiet-am-lich/releases?per_page=30"
-    private const val LATEST_API =
-        "https://api.github.com/repos/duynghiduc2000-vn/thoi-tiet-am-lich/releases/latest"
+    internal const val RELEASES = "https://api.github.com/repos/ynkdqe/thoi-tiet-am-lich/releases"
+    private const val RELEASES_API = "$RELEASES?per_page=30"
+    private const val LATEST_API = "$RELEASES/latest"
     private const val MAX_APK_BYTES = 200L * 1024L * 1024L
     private const val APK_MIME = "application/vnd.android.package-archive"
 
@@ -135,9 +134,9 @@ object UpdateHelper {
             val arr = JSONArray(conn.inputStream.bufferedReader().use { it.readText() })
             for (i in 0 until arr.length()) {
                 val r = arr.optJSONObject(i) ?: continue
-                if (r.optBoolean("draft")) continue
+                if (r.optBoolean("draft") || r.optBoolean("prerelease")) continue
                 val tag = r.optString("tag_name", "")
-                if (!isNewer(tag, installed) && !isNewer(installed, tag)) {
+                if (tag == "v$installed") {
                     val body = r.optString("body", "").trim()
                     return@withContext body.ifEmpty { null }
                 }
@@ -186,14 +185,21 @@ object UpdateHelper {
         return false
     }
 
-    private fun open(url: String): HttpURLConnection =
+    private fun open(url: String, binary: Boolean = false): HttpURLConnection =
         (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 10_000
             readTimeout = 20_000
-            instanceFollowRedirects = true
-            setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("User-Agent", "ThoiTietAmLich-Android")
+            instanceFollowRedirects = false
+            useCaches = false
+            setRequestProperty("Accept", if (binary) "application/octet-stream" else "application/vnd.github+json")
+            setRequestProperty("User-Agent", "GGG-Android")
         }
+
+    internal fun trustedDownloadLocation(url: String): Boolean = runCatching {
+        val uri = java.net.URI(url)
+        uri.scheme == "https" && uri.userInfo == null && uri.port == -1 &&
+            uri.host in setOf("release-assets.githubusercontent.com", "objects.githubusercontent.com")
+    }.getOrDefault(false)
 
     /** Kết quả kiểm tra cập nhật. */
     sealed class UpdateCheck {
@@ -212,30 +218,12 @@ object UpdateHelper {
             conn = open(LATEST_API)
             if (conn.responseCode != 200) return@withContext UpdateCheck.Failed
             val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
-            markCheckedToday(context)
-            if (json.optBoolean("draft") || json.optBoolean("prerelease")) return@withContext UpdateCheck.UpToDate("")
-            val tag = json.optString("tag_name", "")
-            if (!isNewer(tag, installedVersionName(context))) {
+            val result = parseRelease(json, installedVersionName(context))
+            if (result != UpdateCheck.Failed) markCheckedToday(context)
+            if (result is UpdateCheck.UpToDate) {
                 File(context.cacheDir, "updates").listFiles()?.forEach { it.delete() }
-                return@withContext UpdateCheck.UpToDate(json.optString("body", "").trim())
             }
-            val assets = json.optJSONArray("assets") ?: return@withContext UpdateCheck.Failed
-            for (i in 0 until assets.length()) {
-                val a = assets.optJSONObject(i) ?: continue
-                val name = a.optString("name", "")
-                val url = a.optString("browser_download_url", "")
-                if (name.endsWith(".apk", ignoreCase = true) && url.startsWith("https://")) {
-                    return@withContext UpdateCheck.Available(
-                        UpdateInfo(
-                            versionName = tag,
-                            apkUrl = url,
-                            sizeBytes = a.optLong("size", 0L),
-                            notes = json.optString("body", "").trim()
-                        )
-                    )
-                }
-            }
-            UpdateCheck.Failed // có bản mới nhưng release không đính kèm file .apk
+            result
         } catch (c: CancellationException) {
             throw c
         } catch (_: Exception) {
@@ -245,16 +233,41 @@ object UpdateHelper {
         }
     }
 
+    internal fun parseRelease(json: JSONObject, installed: String): UpdateCheck {
+        val tag = json.optString("tag_name")
+        if (json.optBoolean("draft") || json.optBoolean("prerelease") ||
+            !tag.matches(Regex("""v\d+(\.\d+)+""")) || installed.isBlank()) return UpdateCheck.Failed
+        val notes = json.optString("body").trim()
+        if (!isNewer(tag, installed)) return UpdateCheck.UpToDate(if (tag == "v$installed") notes else "")
+        val assets = json.optJSONArray("assets") ?: return UpdateCheck.Failed
+        for (i in 0 until assets.length()) {
+            val asset = assets.optJSONObject(i) ?: continue
+            if (asset.optString("name") != "GGG_V${tag.drop(1)}.apk") continue
+            val id = asset.optLong("id")
+            val size = asset.optLong("size")
+            if (id <= 0 || size !in 1..MAX_APK_BYTES) return UpdateCheck.Failed
+            return UpdateCheck.Available(UpdateInfo(tag, "$RELEASES/assets/$id", size, notes))
+        }
+        return UpdateCheck.Failed
+    }
+
     /** Tải APK về cacheDir/updates. Trả về file đã tải xong và kiểm tra hợp lệ, hoặc null nếu lỗi. */
     suspend fun download(context: Context, info: UpdateInfo, onProgress: (Float) -> Unit): File? =
         withContext(Dispatchers.IO) {
             val dir = File(context.cacheDir, "updates").apply { mkdirs() }
             dir.listFiles()?.forEach { it.delete() }
-            val part = File(dir, "update.apk.part")
+            val part = File(dir, "update.part.apk")
             val out = File(dir, "update.apk")
             var conn: HttpURLConnection? = null
             try {
-                conn = open(info.apkUrl)
+                require(info.apkUrl.startsWith("$RELEASES/assets/") && info.apkUrl.substringAfterLast('/').toLongOrNull() != null)
+                conn = open(info.apkUrl, binary = true)
+                if (conn.responseCode == 302) {
+                    val location = conn.getHeaderField("Location") ?: return@withContext null
+                    if (!trustedDownloadLocation(location)) return@withContext null
+                    conn.disconnect()
+                    conn = open(location, binary = true)
+                }
                 if (conn.responseCode != 200) return@withContext null
                 val total = conn.contentLengthLong.takeIf { it > 0 } ?: info.sizeBytes
                 if (total > MAX_APK_BYTES) return@withContext null
@@ -267,6 +280,7 @@ object UpdateHelper {
                             coroutineContext.ensureActive()
                             val n = input.read(buf)
                             if (n < 0) break
+                            if (done + n > MAX_APK_BYTES) return@withContext null
                             fos.write(buf, 0, n)
                             done += n
                             if (total > 0) {
@@ -283,9 +297,7 @@ object UpdateHelper {
                     part.delete()
                     return@withContext null
                 }
-                // Chỉ chấp nhận APK đọc được và đúng package của app này
-                val pkg = context.packageManager.getPackageArchiveInfo(part.absolutePath, 0)
-                if (pkg == null || pkg.packageName != context.packageName) {
+                if (!matchesInstalledApp(context, part, info.versionName)) {
                     part.delete()
                     return@withContext null
                 }
@@ -299,10 +311,24 @@ object UpdateHelper {
                 null
             } finally {
                 conn?.disconnect()
+                part.delete()
             }
         }
 
     /** Android 8+ bắt người dùng cấp quyền "Cài ứng dụng không rõ nguồn gốc" cho app một lần. */
+    @Suppress("DEPRECATION")
+    private fun matchesInstalledApp(context: Context, file: File, tag: String): Boolean {
+        val pm = context.packageManager
+        val flags = android.content.pm.PackageManager.GET_SIGNATURES
+        val candidate = pm.getPackageArchiveInfo(file.absolutePath, flags) ?: return false
+        val local = pm.getPackageInfo(context.packageName, flags)
+        val signers = local.signatures?.toSet().orEmpty()
+        return candidate.packageName == context.packageName &&
+            "v${candidate.versionName}" == tag && isNewer(tag, local.versionName.orEmpty()) &&
+            candidate.versionCode > local.versionCode &&
+            signers.isNotEmpty() && candidate.signatures?.toSet() == signers
+    }
+
     fun canInstall(context: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.O || context.packageManager.canRequestPackageInstalls()
 

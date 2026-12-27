@@ -65,8 +65,6 @@ jobs:
           names=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$APK_RUN/artifacts" --jq '.artifacts[] | select(.expired == false) | .name')
           if grep -qx GGG-APK-signed <<< "$names"; then
             mode=signed
-          elif grep -qx GGG-APK-debug <<< "$names"; then
-            mode=debug
           else
             echo "::error::No signed APK available. Unsigned APKs cannot be published."
             exit 1

@@ -11772,7 +11772,7 @@ fun ThoiTietAmLichApp() {
         }
     }
 
-    // Mỗi ngày lần đầu mở app: kiểm tra bản mới (chỉ tính là đã kiểm tra khi hỏi GitHub thành công)
+    // Kiểm tra GGG khi mở ứng dụng, một lần thành công trong mỗi tiến trình.
     LaunchedEffect(Unit) {
         if (!UpdateHelper.shouldCheckToday(appContext)) return@LaunchedEffect
         delay(3000L)
@@ -17248,8 +17248,7 @@ fun ThoiTietAmLichApp() {
                             Text(
                                 text = when (manualCheckStage) {
                                     0 -> "Đang kiểm tra cập nhật..."
-                                    1 -> "Bạn đang dùng phiên bản mới nhất (${UpdateHelper.installedVersionName(appContext)}). " +
-                                        "Hiện chưa có bản cập nhật mới."
+                                    1 -> "GGG ${UpdateHelper.installedVersionName(appContext)} đã cập nhật."
                                     else -> "Không kiểm tra được cập nhật. Hãy kiểm tra kết nối mạng rồi thử lại."
                                 },
                                 style = MaterialTheme.typography.bodyLarge,
