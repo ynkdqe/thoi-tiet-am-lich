@@ -29,7 +29,8 @@
     <string name="daily_values">USD: %1$s đ   |  EUR: %2$s đ</string>
     <string name="daily_open">%1$d ticket đang xử lý</string>
     <string name="daily_lunar">Âm lịch: %1$s/%2$s</string>
-    <string name="daily_refresh">Đồng bộ lại dữ liệu</string>
+    <string name="daily_open_weather">Mở Trang chủ và cập nhật thời tiết</string>
+    <string name="daily_open_calendar">Mở Lịch</string>
     <string name="daily_unavailable">Chưa có dữ liệu</string>
     <string name="daily_cached">%1$s · cũ</string>
     <string name="daily_unknown_temp">—°C</string>

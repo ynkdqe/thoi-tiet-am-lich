@@ -210,9 +210,11 @@ object DailyRenderer : StyleRenderer {
         }
         removeAllViews(R.id.daily_pages)
         addView(R.id.daily_pages, carousel)
-        setContentDescription(R.id.daily_header, listOfNotNull(
-            weather?.city, weather?.let { "${it.temperatureC}°C" }, today.toString(),
-            lunarLabel(context, today), context.getString(R.string.daily_refresh)
+        setContentDescription(R.id.daily_open_weather, listOfNotNull(
+            weather?.city, weather?.let { "${it.temperatureC}°C" }, context.getString(R.string.daily_open_weather)
+        ).joinToString(", "))
+        setContentDescription(R.id.daily_open_calendar, listOfNotNull(
+            today.toString(), lunarLabel(context, today), context.getString(R.string.daily_open_calendar)
         ).joinToString(", "))
     }
 }

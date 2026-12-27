@@ -8,7 +8,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.RemoteViews
-import com.gggnet.gweather.LocationRefreshActivity
+import com.gggnet.gweather.MainActivity
+import com.gggnet.gweather.WidgetDestination
 import com.gggnet.gweather.R
 
 private const val NEXT = "com.gggnet.gweather.dailywidget.NEXT"
@@ -94,11 +95,14 @@ open class DailyWidget : AppWidgetProvider() {
                     continue
                 }
                 val views = DailyRenderer.build(context, SlideSettings.read(context), clicks)
-                val refresh = Intent(context, LocationRefreshActivity::class.java).setAction(REFRESH)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
-                views.setOnClickPendingIntent(R.id.daily_header, PendingIntent.getActivity(
-                    context, id, refresh, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                ))
+                for (destination in WidgetDestination.entries) {
+                    val open = Intent(context, MainActivity::class.java).setAction(destination.action)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                            Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                    views.setOnClickPendingIntent(destination.viewId, PendingIntent.getActivity(
+                        context, id, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    ))
+                }
                 manager.updateAppWidget(id, views)
             }
         }

@@ -60,7 +60,7 @@ class DailyWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val manual = inputData.getBoolean("manual", false)
         NdaWorker.enqueue(applicationContext, replace = manual)
         Feed.entries.forEach { it.enqueue(applicationContext, manual) }
-        // A header tap already refreshes weather in LocationRefreshActivity (foreground GPS).
+        // Manual widget refreshes already handle weather in the foreground.
         coroutineScope {
             launch { refreshSource { CommuteStore.refresh(applicationContext, manual) } }
             if (!manual) launch(Dispatchers.IO) {

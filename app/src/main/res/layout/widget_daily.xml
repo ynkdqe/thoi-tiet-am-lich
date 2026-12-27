@@ -6,7 +6,7 @@
     <LinearLayout android:id="@+id/daily_header" android:layout_width="match_parent"
         android:layout_height="0dp" android:layout_weight="45" android:baselineAligned="false"
         android:gravity="center_vertical" android:orientation="horizontal">
-        <LinearLayout style="@style/DailyHalf">
+        <LinearLayout android:id="@+id/daily_open_weather" style="@style/DailyHalf">
             <ImageView android:id="@+id/daily_weather_icon" android:layout_width="36dp"
                 android:layout_height="36dp" android:src="@drawable/daily_weather" android:contentDescription="@null" />
             <ImageView android:id="@+id/daily_weather_outline" android:layout_width="36dp"
@@ -20,7 +20,7 @@
             </LinearLayout>
         </LinearLayout>
         <TextView android:layout_width="1dp" android:layout_height="36dp" android:background="@color/daily_line" />
-        <LinearLayout style="@style/DailyHalf">
+        <LinearLayout android:id="@+id/daily_open_calendar" style="@style/DailyHalf">
             <ImageView android:layout_width="31dp" android:layout_height="31dp"
                 android:src="@drawable/daily_moon" android:contentDescription="@null" />
             <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"

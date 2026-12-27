@@ -6807,8 +6807,17 @@ fun InternetGate(content: @Composable () -> Unit) {
 }
 
 class MainActivity : ComponentActivity() {
+    private var widgetOpen by mutableStateOf<WidgetOpen?>(null)
+
+    private fun acceptWidgetTap(intent: Intent) {
+        widgetOpen = WidgetDestination.from(
+            intent.action, intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        )?.let(::WidgetOpen)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) acceptWidgetTap(intent)
         if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) {
             lifecycleScope.launch(Dispatchers.IO) {
                 runCatching { NdaStore.settings(applicationContext) }
@@ -6834,7 +6843,7 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            InternetGate { GWeatherApp() }
+            InternetGate { GWeatherApp(widgetOpen) { if (widgetOpen === it) widgetOpen = null } }
         }
         // Gọi lại sau setContent để chắc chắn không bị theme/ROM đặt lại lớp nền thanh điều hướng
         applyTransparentSystemBars()
@@ -6865,6 +6874,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        acceptWidgetTap(intent)
         intent.getStringExtra(TodoHelper.EXTRA_TASK_ID)?.let { taskId ->
             TodoHelper.setPendingPopupTaskId(this, taskId, commitNow = true)
         }
@@ -11328,7 +11338,8 @@ internal fun AnimatedPopupOverlay(
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
-fun GWeatherApp() {
+private fun GWeatherApp(widgetOpen: WidgetOpen?, consumeOpen: (WidgetOpen) -> Unit) {
+    val initialOpen = remember { widgetOpen }
     val context = LocalContext.current
     val appContext = remember(context) { context.applicationContext }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -11700,7 +11711,9 @@ fun GWeatherApp() {
         expandedSection = if (expandedSection == section) null else section
     }
 
-    var selectedMainTab by rememberSaveable { mutableStateOf(MainTab.WEATHER) }
+    var selectedMainTab by rememberSaveable {
+        mutableStateOf(if (initialOpen?.destination == WidgetDestination.CALENDAR) MainTab.MONTH_GRID else MainTab.WEATHER)
+    }
     val mainListState = rememberLazyListState()
 
     // ----- Giao diện bento (duy nhất) -----
@@ -12433,6 +12446,25 @@ fun GWeatherApp() {
         }
     }
 
+    LaunchedEffect(widgetOpen) {
+        val tap = widgetOpen ?: return@LaunchedEffect
+        consumeOpen(tap)
+        showFeatureSearch = false
+        pendingSearchTarget = null
+        expandedSection = null
+        focusManager.clearFocus()
+        mainListState.requestScrollToItem(0)
+        when (tap.destination) {
+            WidgetDestination.CALENDAR -> selectedMainTab = MainTab.MONTH_GRID
+            WidgetDestination.WEATHER -> {
+                selectedMainTab = MainTab.WEATHER
+                homeSub = 0
+                // Cold starts share the permission request and sync below.
+                if (tap !== initialOpen) triggerManualWeatherSync()
+            }
+        }
+    }
+
     LaunchedEffect(Unit) {
         TodoHelper.ensureChannel(context)
         refreshTodosAndCheckDueTasks()
@@ -12475,12 +12507,15 @@ fun GWeatherApp() {
         ) {
             permsToRequest += Manifest.permission.POST_NOTIFICATIONS
         }
-        val missingLocationPerm = autoLocation &&
+        val calendarOnly = initialOpen?.destination == WidgetDestination.CALENDAR
+        val weatherTap = initialOpen?.destination == WidgetDestination.WEATHER
+        val missingLocationPerm = !calendarOnly && autoLocation &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) !=
             PackageManager.PERMISSION_GRANTED &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) !=
             PackageManager.PERMISSION_GRANTED
         if (missingLocationPerm) {
+            pendingManualRefresh = weatherTap
             permsToRequest += Manifest.permission.ACCESS_FINE_LOCATION
             permsToRequest += Manifest.permission.ACCESS_COARSE_LOCATION
         }
@@ -12495,10 +12530,11 @@ fun GWeatherApp() {
         val cached = AppPrefs.getWeather(context)
         val noDataYet = cached.lastUpdated == 0L
         val isStale = System.currentTimeMillis() - cached.lastUpdated > staleAfterMs
-        if (autoLocation && autoGpsOnOpen) {
-            syncWeatherData(refreshLocation = true)
-        } else if (noDataYet || isStale) {
-            syncWeatherData(refreshLocation = false)
+        when {
+            calendarOnly -> Unit
+            weatherTap && missingLocationPerm -> Unit // The permission callback refreshes once.
+            weatherTap || (autoLocation && autoGpsOnOpen) -> syncWeatherData(refreshLocation = true)
+            noDataYet || isStale -> syncWeatherData(refreshLocation = false)
         }
 
         // Cảnh báo thời tiết thông minh: thông báo hệ thống (khung giờ sáng) + pop-up 1 lần/ngày
