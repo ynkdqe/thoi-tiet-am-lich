@@ -5,7 +5,7 @@ import AppIntents
 
 @available(iOS 17.0, *)
 struct NextGGGPanel: AppIntent {
-    static var title: LocalizedStringResource = "Chuyển thẻ GGG"
+    static var title: LocalizedStringResource = "Chuyển thẻ GWeather"
     static var isDiscoverable: Bool = false
 
     func perform() async throws -> some IntentResult {
@@ -14,21 +14,21 @@ struct NextGGGPanel: AppIntent {
         let pages = options.pages(BoardStorage.widgetBoard())
         let next = BoardStorage.rotation.page(at: now, pages: pages, interval: options.interval, advance: 1)
         BoardStorage.select(next, at: now)
-        WidgetCenter.shared.reloadTimelines(ofKind: "GGG")
+        WidgetCenter.shared.reloadTimelines(ofKind: "GWeather")
         return .result()
     }
 }
 
 @available(iOS 17.0, *)
 struct NextSmallPage: AppIntent {
-    static var title: LocalizedStringResource = "Chuyển trang GGG 2"
+    static var title: LocalizedStringResource = "Chuyển trang GWeather 2"
     static var isDiscoverable: Bool = false
 
     func perform() async throws -> some IntentResult {
         let now = Date()
         let page = BoardStorage.smallRotation.current(at: now, interval: BoardStorage.settings.interval, advance: 1)
         BoardStorage.smallRotation = SmallRotation(page: page, start: now)
-        WidgetCenter.shared.reloadTimelines(ofKind: "GGG2")
+        WidgetCenter.shared.reloadTimelines(ofKind: "GWeather2")
         return .result()
     }
 }

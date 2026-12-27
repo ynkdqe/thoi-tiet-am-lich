@@ -76,11 +76,11 @@ private extension View {
 
 struct GGGWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "GGG", provider: BoardProvider()) { entry in
+        StaticConfiguration(kind: "GWeather", provider: BoardProvider()) { entry in
             let panel = entry.position.panel
             let day = entry.board.days.first { $0.date == BoardDay.key(entry.date) }
             VStack(spacing: 5) {
-                Link(destination: URL(string: "weatherlunar://home")!) {
+                Link(destination: URL(string: "gweather://home")!) {
                     GGGHeader(date: entry.date, weather: entry.weather, lunar: day?.lunar ?? entry.weather?.day?.lunar)
                 }
                 let card = PanelCard(panel: panel, line: entry.board.line(panel, at: entry.date, ticket: entry.position.ticket))
@@ -92,10 +92,10 @@ struct GGGWidget: Widget {
                 }
                 PageDots(pages: entry.pages, selected: entry.position, airBand: entry.board.air?.band)
             }
-            .widgetURL(URL(string: "weatherlunar://ggg"))
+            .widgetURL(URL(string: "gweather://ggg"))
             .boardSurface()
         }
-        .configurationDisplayName("GGG")
+        .configurationDisplayName("GWeather")
         .description("Thời tiết, lịch âm, AQI, vàng, tỉ giá, xăng dầu, chấm công và ticket.")
         .supportedFamilies([.systemMedium])
     }
@@ -105,7 +105,7 @@ struct GoldWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "GoldPrices", provider: BoardProvider()) { entry in
             GoldContent(entry: entry)
-                .widgetURL(URL(string: "weatherlunar://gold"))
+                .widgetURL(URL(string: "gweather://gold"))
                 .boardSurface()
         }
         .configurationDisplayName("Giá vàng")
@@ -148,7 +148,7 @@ private struct GoldContent: View {
 
 struct SmallGGGWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "GGG2", provider: BoardProvider(small: true)) { entry in
+        StaticConfiguration(kind: "GWeather2", provider: BoardProvider(small: true)) { entry in
             Group {
                 if #available(iOS 17.0, *) {
                     Button(intent: NextSmallPage()) { SmallContent(entry: entry) }
@@ -157,10 +157,10 @@ struct SmallGGGWidget: Widget {
                     SmallContent(entry: entry)
                 }
             }
-            .widgetURL(URL(string: "weatherlunar://ggg"))
+            .widgetURL(URL(string: "gweather://ggg"))
             .boardSurface()
         }
-        .configurationDisplayName("GGG 2")
+        .configurationDisplayName("GWeather 2")
         .description("Lịch, thời tiết, AQI, vàng, tỉ giá, xăng dầu, chấm công và ticket.")
         .supportedFamilies([.systemSmall])
     }

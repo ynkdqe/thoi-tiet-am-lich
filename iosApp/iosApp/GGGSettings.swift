@@ -43,27 +43,27 @@ struct GGGSettings: View {
                     preview
                         .listRowInsets(EdgeInsets(top: 12, leading: 10, bottom: 12, trailing: 10))
                 } header: {
-                    Text("Widget GGG")
+                    Text("Widget GWeather")
                 } footer: {
                     #if GGG_SIDELOAD
                     if store.sharingFailed && store.account != nil {
                         Text("Không ghi được dữ liệu cho widget. Kiểm tra quyền Keychain Sharing khi ký lại IPA. Bạn vẫn có thể xem mục Công việc bên dưới.").foregroundStyle(.orange)
                     }
-                    Text("Widget tự lấy vị trí và dữ liệu công khai. Thứ tự thẻ, giờ công và ticket chỉ đồng bộ nếu bản ký cho phép chia sẻ Keychain. Nếu thẻ báo chưa đồng bộ, mở tab GGG để xem mục Công việc.")
+                    Text("Widget tự lấy vị trí và dữ liệu công khai. Thứ tự thẻ, giờ công và ticket chỉ đồng bộ nếu bản ký cho phép chia sẻ Keychain. Nếu thẻ báo chưa đồng bộ, mở tab GWeather để xem mục Công việc.")
                     #else
                     Text("Vuốt để chọn thẻ trên widget. Giờ công và tên ticket có thể hiện trên màn hình chính.")
                     #endif
                 }
                 slideEditor
                 #if !GGG_SIDELOAD
-                Section("GGG 2 · 2×2") {
-                    Button("Chuyển trang GGG 2") {
+                Section("GWeather 2 · 2×2") {
+                    Button("Chuyển trang GWeather 2") {
                         let now = Date()
                         let next = BoardStorage.smallRotation.current(at: now, interval: options.interval, advance: 1)
                         BoardStorage.smallRotation = SmallRotation(page: next, start: now)
-                        WidgetCenter.shared.reloadTimelines(ofKind: "GGG2")
+                        WidgetCenter.shared.reloadTimelines(ofKind: "GWeather2")
                     }
-                    Text("Tám trang cố định, dùng chung thời gian tự chuyển. Chấm công và số ticket vẫn hiện khi bạn ẩn thẻ trên GGG.")
+                    Text("Tám trang cố định, dùng chung thời gian tự chuyển. Chấm công và số ticket vẫn hiện khi bạn ẩn thẻ trên GWeather.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 #endif
@@ -146,7 +146,7 @@ struct GGGSettings: View {
                     HStack(spacing: 12) {
                         Image("Brand").resizable().scaledToFit().frame(width: 64, height: 64)
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("GGG").font(.headline)
+                            Text("GWeather").font(.headline)
                             Text("GGG DF1 · " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""))
                                 .foregroundStyle(.secondary)
                         }
@@ -154,7 +154,7 @@ struct GGGSettings: View {
                 }
             }
             .environment(\.editMode, $editing)
-            .navigationTitle("GGG")
+            .navigationTitle("GWeather")
             .onChange(of: options) { value in
                 if BoardStorage.settings.interval != value.interval {
                     BoardStorage.smallRotation = SmallRotation(page: .calendar, start: Date())
@@ -163,9 +163,9 @@ struct GGGSettings: View {
                 #if GGG_SIDELOAD
                 store.shareWork(value)
                 #endif
-                WidgetCenter.shared.reloadTimelines(ofKind: "GGG2")
+                WidgetCenter.shared.reloadTimelines(ofKind: "GWeather2")
                 page = value.pages(store.board).first ?? SlidePosition(panel: .gold)
-                WidgetCenter.shared.reloadTimelines(ofKind: "GGG")
+                WidgetCenter.shared.reloadTimelines(ofKind: "GWeather")
             }
             .onChange(of: pages) { updated in
                 if !updated.contains(page), let first = updated.first { page = first }
@@ -204,8 +204,8 @@ struct GGGSettings: View {
                 Text("Vùng 1").tag(1)
                 Text("Vùng 2").tag(2)
             }.onChange(of: fuelRegion) { _ in
-                WidgetCenter.shared.reloadTimelines(ofKind: "GGG")
-                WidgetCenter.shared.reloadTimelines(ofKind: "GGG2")
+                WidgetCenter.shared.reloadTimelines(ofKind: "GWeather")
+                WidgetCenter.shared.reloadTimelines(ofKind: "GWeather2")
             }
             Picker("Tự chuyển thẻ", selection: $options.minutesPerPage) {
                 ForEach(SlideOptions.minutes, id: \.self) { value in
@@ -241,7 +241,7 @@ struct GGGSettings: View {
                 PageDots(pages: pages, selected: page, airBand: store.board.air?.band)
                     .onChange(of: page) { value in
                         BoardStorage.select(value)
-                        WidgetCenter.shared.reloadTimelines(ofKind: "GGG")
+                        WidgetCenter.shared.reloadTimelines(ofKind: "GWeather")
                     }
             }
         }

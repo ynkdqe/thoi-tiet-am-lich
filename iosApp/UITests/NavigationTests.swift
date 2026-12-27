@@ -21,7 +21,7 @@ final class NavigationTests: XCTestCase {
         XCTAssertTrue(app.segmentedControls.buttons["Giá vàng"].waitForExistence(timeout: 5))
         app.segmentedControls.buttons["Giá vàng"].tap()
         XCTAssertTrue(app.staticTexts["Vang.today"].waitForExistence(timeout: 5))
-        app.tabBars.buttons["GGG"].tap()
+        app.tabBars.buttons["GWeather"].tap()
         XCTAssertTrue(app.buttons["gggReorder"].waitForExistence(timeout: 5))
         if !app.secureTextFields["ndaKey"].isHittable { app.swipeUp() }
         XCTAssertTrue(app.textFields["ndaEndpoint"].waitForExistence(timeout: 5))

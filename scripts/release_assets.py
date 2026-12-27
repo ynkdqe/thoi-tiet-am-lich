@@ -27,6 +27,9 @@ def check_ipa(path, version, build, lite):
             info = plistlib.loads(archive.read(folder + "Info.plist"))
             require(info["CFBundleShortVersionString"] == version and info["CFBundleVersion"] == build,
                     "Mismatched iOS version or build")
+            expected_id = "com.gggnet.gweather" + (".Widget" if folder == widget else "")
+            require(info["CFBundleIdentifier"] == expected_id and info["CFBundleDisplayName"] == "GWeather",
+                    "Unexpected GWeather bundle identifier or display name")
             require(info["DTPlatformName"] == "iphoneos", "Simulator IPA")
             require("WeatherAppGroup" not in info, "Unexpected App Group")
             if folder == widget:
@@ -41,8 +44,8 @@ def prepare(directory, tools, target, mode):
     version = re.search(r'versionName\s*=\s*"(\d+(?:\.\d+)+)"', android)[1]
     ios_version = re.search(r'MARKETING_VERSION:\s*"(\d+(?:\.\d+)+)"', ios)[1]
     ios_build = re.search(r'CURRENT_PROJECT_VERSION:\s*"(\d+)"', ios)[1]
-    apk = directory / "android" / f"GGG_V{version}.apk"
-    ipa = directory / "ios" / f"GGG_V{ios_version}.ipa"
+    apk = directory / "android" / f"GWeather_V{version}.apk"
+    ipa = directory / "ios" / f"GWeather_V{ios_version}.ipa"
     lite = ipa.with_name(ipa.stem + "-Lite.ipa")
     for file in (apk, ipa, lite):
         require(file.is_file() and not file.is_symlink(), f"Missing {file.name}")
@@ -54,15 +57,16 @@ def prepare(directory, tools, target, mode):
         require(digest and digest[1].lower() == os.environ["DEBUG_CERT"].lower(),
                 "Debug signing certificate changed")
     metadata = run(tools / "aapt", "dump", "badging", apk)
-    package = re.match(r"package: name='com\.mrwind\.vn' versionCode='(\d+)' versionName='([^']+)'", metadata)
+    package = re.match(r"package: name='com\.gggnet\.gweather' versionCode='(\d+)' versionName='([^']+)'", metadata)
     require(package and package[2] == version, "Unexpected Android package or version")
+    require("application-label:'GWeather'" in metadata.splitlines(), "Unexpected Android display name")
     require(("application-debuggable" in metadata.splitlines()) == (mode == "debug"), "Wrong APK type")
     for file in (ipa, lite):
         check_ipa(file, ios_version, ios_build, file == lite)
 
     tag = "v" + version
-    previous = run("git", "tag", "--merged", target + "^", "--sort=-version:refname", "--list", "v[0-9]*")
-    start = previous.splitlines()[0] + ".." if previous else ""
+    previous = run("git", "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", "--always", target + "^")
+    start = previous + ".." if previous.startswith("v") else ""
     changes = run("git", "log", "--no-merges", "-n", "20", "--format=- %s (%h)", start + target)
     variant = "Debug đã ký, chỉ dùng nội bộ" if mode == "debug" else "Release đã ký"
     notes = f"""## Android {version} (build {package[1]})
@@ -73,7 +77,7 @@ def prepare(directory, tools, target, mode):
 
 Dùng Sideloadly để ký và cài một trong hai bản trên iPhone chạy iOS 16 trở lên.
 
-- `{ipa.name}` — Có widget. Cấp quyền vị trí cho GGG và widget để xem thời tiết và AQI.
+- `{ipa.name}` — Có widget. Cấp quyền vị trí cho GWeather và widget để xem thời tiết và AQI.
 - `{lite.name}` — Không có widget. Dùng nếu gặp lỗi ký phần mở rộng.
 
 ## Thay đổi gần đây

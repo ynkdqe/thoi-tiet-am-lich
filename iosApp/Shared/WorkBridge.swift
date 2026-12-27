@@ -66,7 +66,7 @@ enum WorkBridge {
               let prefix = group.split(separator: ".").first else { return nil }
         return [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrAccessGroup as String: String(prefix) + ".vn.mrwind.WeatherLunar.summary",
+            kSecAttrAccessGroup as String: String(prefix) + ".com.gggnet.gweather.summary",
             kSecAttrService as String: "ggg.widget",
             kSecAttrAccount as String: "work-v1"
         ]

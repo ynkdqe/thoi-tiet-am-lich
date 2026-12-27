@@ -15,18 +15,18 @@ val keystoreProperties = Properties().apply {
     }
 }
 
-val appDisplayName = "GGG"
+val appDisplayName = "GWeather"
 
 android {
-    namespace = "com.mrwind.vn"
+    namespace = "com.gggnet.gweather"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.mrwind.vn"
+        applicationId = "com.gggnet.gweather"
         minSdk = 24
         targetSdk = 35
-        versionCode = 35 + providers.gradleProperty("ciBuildNumber").getOrElse("0").toInt()
-        versionName = "13.22"
+        versionCode = 1 + providers.gradleProperty("ciBuildNumber").getOrElse("0").toInt()
+        versionName = "1.0"
         resValue("string", "app_name", appDisplayName)
         // Chỉ giữ chuỗi tiếng Việt + tiếng Anh của các thư viện (androidx / Material mang theo hàng chục ngôn ngữ).
         // AGP 8.7.x dùng resourceConfigurations; androidResources.localeFilters chỉ có từ AGP 8.8.

@@ -33,14 +33,14 @@ struct WeatherLunarApp: App {
                 FinanceView(store: store, panel: $market)
                     .tabItem { Label("Tỉ giá & vàng", systemImage: "chart.line.uptrend.xyaxis") }.tag(1)
                 GGGSettings(store: store)
-                    .tabItem { Label("GGG", systemImage: "square.grid.2x2") }.tag(2)
+                    .tabItem { Label("GWeather", systemImage: "square.grid.2x2") }.tag(2)
             }
             .tint(.teal)
             .onReceive(NotificationCenter.default.publisher(for: .gggWeatherSaved)) { _ in
                 Task { await store.weatherChanged() }
             }
             .onOpenURL { url in
-                guard url.scheme == "weatherlunar" else { return }
+                guard url.scheme == "gweather" else { return }
                 switch url.host {
                 case "home":
                     tab = 0

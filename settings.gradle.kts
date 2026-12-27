@@ -14,6 +14,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "ThoiTietVaAmLich"
+rootProject.name = "GWeather"
 include(":app")
 include(":shared")

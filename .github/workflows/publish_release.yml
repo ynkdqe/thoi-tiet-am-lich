@@ -1,4 +1,4 @@
-name: Publish GGG Release
+name: Publish GWeather Release
 
 on:
   workflow_run:
@@ -63,15 +63,15 @@ jobs:
         run: |
           set -euo pipefail
           names=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$APK_RUN/artifacts" --jq '.artifacts[] | select(.expired == false) | .name')
-          if grep -qx GGG-APK-signed <<< "$names"; then
+          if grep -qx GWeather-APK-signed <<< "$names"; then
             mode=signed
           else
             echo "::error::No signed APK available. Unsigned APKs cannot be published."
             exit 1
           fi
           echo "MODE=$mode" >> "$GITHUB_ENV"
-          gh run download "$APK_RUN" -n "GGG-APK-$mode" -D "$RUNNER_TEMP/android"
-          gh run download "$IPA_RUN" -n GGG-IPA -D "$RUNNER_TEMP/ios"
+          gh run download "$APK_RUN" -n "GWeather-APK-$mode" -D "$RUNNER_TEMP/android"
+          gh run download "$IPA_RUN" -n GWeather-IPA -D "$RUNNER_TEMP/ios"
       - name: Verify assets and prepare release notes
         if: steps.builds.outputs.ready == 'true'
         env:
@@ -95,7 +95,7 @@ jobs:
           fi
           latest=true
           if [[ "$TARGET" != "$GITHUB_SHA" ]]; then latest=false; fi
-          gh release create "$TAG" --target "$TARGET" --title "GGG $TAG" \
+          gh release create "$TAG" --target "$TARGET" --title "GWeather $TAG" \
             --notes-file "$RUNNER_TEMP/notes.md" --latest="$latest" \
             "$RUNNER_TEMP/android/$APK" "$RUNNER_TEMP/ios/$IPA" "$RUNNER_TEMP/ios/$LITE" \
             >> "$GITHUB_STEP_SUMMARY"

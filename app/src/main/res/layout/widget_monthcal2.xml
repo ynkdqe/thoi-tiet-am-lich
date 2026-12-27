@@ -3,7 +3,7 @@
      loang màu chủ đề, năm can chi); bên phải là chip lịch tháng: tiêu đề + 2 nút đổi tháng, hàng thứ,
      lưới 6 hàng x 7 ô (mỗi ô 1 TextView 2 dòng: ngày dương + ngày âm, đổ bằng code - MonthCalendar2Renderer).
      Hàng 6 tự ẩn khi tháng chỉ cần 5 hàng. Vòng tròn hôm nay = ảnh vẽ bằng code theo màu chủ đề.
-     Nền thẻ / tờ lịch / chip lịch tháng dùng lại drawable mẫu có sẵn (bg_w_calpage2_*), chip âm dùng bg_w_mrwind_chip*.
+     Nền thẻ / tờ lịch / chip lịch tháng dùng lại drawable mẫu có sẵn (bg_w_calpage2_*), chip âm dùng bg_w_clear_glass_chip*.
      Id chung: w_root. Chỉ dùng loại view RemoteViews cho phép (KHÔNG dùng <View> trơn). -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/w_root"
@@ -95,14 +95,14 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:background="@drawable/bg_w_mrwind_chip">
+                        android:background="@drawable/bg_w_clear_glass_chip">
 
                         <ImageView
                             android:id="@+id/w_m2_chip_tint"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
                             android:scaleType="fitXY"
-                            android:src="@drawable/bg_w_mrwind_chip_tint" />
+                            android:src="@drawable/bg_w_clear_glass_chip_tint" />
 
                         <LinearLayout
                             android:layout_width="wrap_content"
@@ -232,7 +232,7 @@
                     <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/bg_w_mrwind_chip"
+                        android:background="@drawable/bg_w_clear_glass_chip"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 

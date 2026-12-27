@@ -240,7 +240,7 @@
 
         <!-- Widget kiểu "Kính trong" -->
         <receiver
-            android:name=".MrWindWidget"
+            android:name=".ClearGlassWidget"
             android:label="Kính trong"
             android:exported="true">
             <intent-filter>
@@ -248,7 +248,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_mrwind_info" />
+                android:resource="@xml/widget_clear_glass_info" />
         </receiver>
 
         <!-- Widget kiểu "HPBD" -->
@@ -690,8 +690,8 @@
             android:directBootAware="true"
             android:exported="false">
             <intent-filter>
-                <action android:name="com.mrwind.vn.ACTION_TRIGGER_TASK" />
-                <action android:name="com.mrwind.vn.ACTION_DAILY_RESET" />
+                <action android:name="com.gggnet.gweather.ACTION_TRIGGER_TASK" />
+                <action android:name="com.gggnet.gweather.ACTION_DAILY_RESET" />
                 <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.TIME_SET" />

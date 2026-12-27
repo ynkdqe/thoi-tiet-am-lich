@@ -29,7 +29,7 @@ jobs:
         run: bash scripts/build-ipa.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: GGG-IPA
+          name: GWeather-IPA
           path: build/ipa/*.ipa
           if-no-files-found: error
           compression-level: 0

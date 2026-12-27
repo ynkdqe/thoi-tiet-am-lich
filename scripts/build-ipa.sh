@@ -53,7 +53,7 @@ for bundle in "$app" "$widget"; do
   xcrun lipo "$bundle/$(read_key "$bundle" CFBundleExecutable)" -verify_arch arm64
 done
 [[ $(read_key "$widget" NSWidgetWantsLocation) == true ]]
-name="GGG_V$version"
+name="GWeather_V$version"
 pack() {
   local output="$root/build/ipa/$1.ipa"
   (cd "$work" && /usr/bin/zip -qry "$work/$1.ipa" Payload)
@@ -77,15 +77,15 @@ for bundle in "$widget" "$app"; do
   <key>com.apple.developer.team-identifier</key><string>0000000000</string>
   <key>keychain-access-groups</key><array>
     <string>0000000000.$identifier</string>
-    <string>0000000000.vn.mrwind.WeatherLunar.summary</string>
+    <string>0000000000.com.gggnet.gweather.summary</string>
   </array>
 </dict></plist>
 EOF
   codesign --force --sign - --timestamp=none --entitlements "$work/summary.plist" "$bundle"
-  codesign --display --entitlements - "$bundle" | grep -q 'vn.mrwind.WeatherLunar.summary'
+  codesign --display --entitlements - "$bundle" | grep -q 'com.gggnet.gweather.summary'
 done
 codesign --verify --deep --strict "$app"
 pack "$name"
 if [[ -n ${GITHUB_STEP_SUMMARY:-} ]]; then
-  printf 'GGG %s (%s) · iPhone arm64 · Sideloadly\n\n- %s.ipa\n- %s-Lite.ipa\n' "$version" "$number" "$name" "$name" >> "$GITHUB_STEP_SUMMARY"
+  printf 'GWeather %s (%s) · iPhone arm64 · Sideloadly\n\n- %s.ipa\n- %s-Lite.ipa\n' "$version" "$number" "$name" "$name" >> "$GITHUB_STEP_SUMMARY"
 fi

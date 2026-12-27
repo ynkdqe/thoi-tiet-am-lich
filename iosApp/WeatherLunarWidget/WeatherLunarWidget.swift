@@ -74,7 +74,7 @@ private struct WeatherCard: View {
             VStack(spacing: 8) {
                 Label("Thời tiết và Âm lịch", systemImage: "cloud.moon.fill")
                     .font(.headline)
-                Text("Mở GGG, chọn định vị và cho phép widget dùng vị trí.")
+                Text("Mở GWeather, chọn định vị và cho phép widget dùng vị trí.")
                     .font(.subheadline)
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.secondary)
@@ -105,7 +105,7 @@ struct WeatherLunarWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "WeatherLunarWidget", provider: Provider()) { entry in
             WeatherCard(entry: entry)
-                .widgetURL(URL(string: "weatherlunar://home"))
+                .widgetURL(URL(string: "gweather://home"))
         }
         .configurationDisplayName("Thời tiết và Âm lịch")
         .description("Dự báo gần nhất và ngày âm lịch hôm nay.")

@@ -167,9 +167,9 @@ struct Dashboard: Codable {
         var line = CardLine(title: panel.title, text: "Chưa có dữ liệu")
         if panel.personal && !configured {
             #if GGG_STANDALONE_WIDGET
-            line.text = "Chưa đồng bộ · Mở GGG để xem"
+            line.text = "Chưa đồng bộ · Mở GWeather để xem"
             #else
-            line.text = "Cấu hình GGG trong ứng dụng"
+            line.text = "Cấu hình GWeather trong ứng dụng"
             #endif
             return line
         }

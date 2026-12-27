@@ -124,9 +124,9 @@ final class DashboardStore: ObservableObject {
             var values = URLResourceValues()
             values.isExcludedFromBackup = true
             try url.setResourceValues(values)
-        } catch { notice = "Không thể lưu dữ liệu cho widget GGG." }
-        WidgetCenter.shared.reloadTimelines(ofKind: "GGG")
-        WidgetCenter.shared.reloadTimelines(ofKind: "GGG2")
+        } catch { notice = "Không thể lưu dữ liệu cho widget GWeather." }
+        WidgetCenter.shared.reloadTimelines(ofKind: "GWeather")
+        WidgetCenter.shared.reloadTimelines(ofKind: "GWeather2")
         WidgetCenter.shared.reloadTimelines(ofKind: "GoldPrices")
     }
 
@@ -142,8 +142,8 @@ final class DashboardStore: ObservableObject {
         #if GGG_SIDELOAD
         WorkBridge.remove()
         #endif
-        WidgetCenter.shared.reloadTimelines(ofKind: "GGG")
-        WidgetCenter.shared.reloadTimelines(ofKind: "GGG2")
+        WidgetCenter.shared.reloadTimelines(ofKind: "GWeather")
+        WidgetCenter.shared.reloadTimelines(ofKind: "GWeather2")
         try AccountStore.save(next)
         locked = false
         account = next

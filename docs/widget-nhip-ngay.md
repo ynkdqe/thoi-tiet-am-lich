@@ -21,7 +21,7 @@ Widget và bản xem trước đọc cùng dữ liệu với ứng dụng. Thờ
 
 Khóa dùng chung có thể đọc mọi tài khoản được máy chủ cho phép. Chỉ cấp khóa cho người được phép xem toàn bộ danh sách. Giờ công và tên ticket hiện trên màn hình chính. Ứng dụng mã hóa cấu hình và dữ liệu hiển thị bằng khóa Android Keystore trong vùng không sao lưu. Sau khi cài lại ứng dụng cần cấu hình lại.
 
-[DailyServices.kt](../app/src/main/java/com/mrwind/vn/dailywidget/data/DailyServices.kt) gọi HTTPS GET với header `X-Api-Key` và hai tham số `tenant`, `username`. Cả hai API đọc bản ghi đã đồng bộ trên NDA.
+[DailyServices.kt](../app/src/main/java/com/gggnet/gweather/dailywidget/data/DailyServices.kt) gọi HTTPS GET với header `X-Api-Key` và hai tham số `tenant`, `username`. Cả hai API đọc bản ghi đã đồng bộ trên NDA.
 
 - `/api/widgets/attendance` nhận `date` theo giờ Việt Nam. Giờ vào/ra được đổi từ UTC theo múi giờ trả về. Khi có ít nhất một lượt chấm công, dấu gạch biểu thị giờ còn thiếu. Ngày nghỉ hiển thị tên do NDA cung cấp. Nghỉ phép hiển thị cả ngày, buổi sáng, buổi chiều hoặc khung giờ địa phương. Nếu vẫn có lượt chấm công, tên ngày nghỉ hoặc loại phép chuyển lên dòng tiêu đề để giữ giờ vào/ra. Nhãn “Đi muộn” màu cam dựa trên cờ của NDA. Khi chưa có lượt chấm công và trạng thái, thẻ hiện “Chưa có dữ liệu chấm công”.
 - `/api/widgets/tickets/pending` nhận `skipCount=0`, `maxResultCount=20`. Widget hiển thị tổng `totalCount`, mã và hai dòng tiêu đề, lần lượt tối đa 3 ticket theo thứ tự hạn xử lý của máy chủ. Trong **Cài đặt → GGG → Xem ticket**, đọc đầy đủ tiêu đề tối đa 20 việc đầu sau khi đồng bộ.

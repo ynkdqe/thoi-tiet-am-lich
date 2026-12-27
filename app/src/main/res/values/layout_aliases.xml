@@ -31,10 +31,10 @@
     <item name="widget_monthcal2_g1" type="layout">@layout/widget_monthcal2</item>
     <item name="widget_monthcal2_g3" type="layout">@layout/widget_monthcal2</item>
     <item name="widget_monthcal2_g4" type="layout">@layout/widget_monthcal2</item>
-    <item name="widget_mrwind_g0" type="layout">@layout/widget_mrwind</item>
-    <item name="widget_mrwind_g1" type="layout">@layout/widget_mrwind</item>
-    <item name="widget_mrwind_g3" type="layout">@layout/widget_mrwind</item>
-    <item name="widget_mrwind_g4" type="layout">@layout/widget_mrwind</item>
+    <item name="widget_clear_glass_g0" type="layout">@layout/widget_clear_glass</item>
+    <item name="widget_clear_glass_g1" type="layout">@layout/widget_clear_glass</item>
+    <item name="widget_clear_glass_g3" type="layout">@layout/widget_clear_glass</item>
+    <item name="widget_clear_glass_g4" type="layout">@layout/widget_clear_glass</item>
     <item name="widget_pine_g0" type="layout">@layout/widget_pine</item>
     <item name="widget_pine_g1" type="layout">@layout/widget_pine</item>
     <item name="widget_pine_g3" type="layout">@layout/widget_pine</item>

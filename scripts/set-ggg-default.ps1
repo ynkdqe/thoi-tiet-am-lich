@@ -20,13 +20,13 @@ if ($Install) {
     & $adb @target install -r $apk
     if ($LASTEXITCODE) { throw 'Không thể cài APK.' }
 }
-$installed = & $adb @target shell pm path com.mrwind.vn | Select-Object -First 1
-if (!$installed -or !$installed.StartsWith('package:')) { throw 'Chưa cài GGG trên thiết bị.' }
+$installed = & $adb @target shell pm path com.gggnet.gweather | Select-Object -First 1
+if (!$installed -or !$installed.StartsWith('package:')) { throw 'Chưa cài GWeather trên thiết bị.' }
 $hash = & $adb @target shell sha256sum $installed.Substring(8).Trim()
 if (!$hash -or ($hash -split '\s+')[0] -ne (Get-FileHash $apk).Hash) {
     throw 'APK trên máy khác bản debug vừa build.'
 }
-$folder = New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\GGG"
+$folder = New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\GWeather"
 $file = Join-Path $folder 'nda-production.dpapi'
 if ($ChangeKey -or !(Test-Path -LiteralPath $file)) {
     $secure = Read-Host 'Khóa NDA Production' -AsSecureString
@@ -35,14 +35,14 @@ if ($ChangeKey -or !(Test-Path -LiteralPath $file)) {
 } else {
     $secure = Get-Content -LiteralPath $file | ConvertTo-SecureString
 }
-& $adb @target shell am force-stop com.mrwind.vn
-& $adb @target shell run-as com.mrwind.vn mkdir -p no_backup
+& $adb @target shell am force-stop com.gggnet.gweather
+& $adb @target shell run-as com.gggnet.gweather mkdir -p no_backup
 if ($LASTEXITCODE) { throw 'Cần bản debug cho phép run-as.' }
 $start = [Diagnostics.ProcessStartInfo]::new($adb)
 $start.UseShellExecute = $false
 $start.RedirectStandardInput = $true
 $start.CreateNoWindow = $true
-foreach ($arg in ($target + @('shell','-T',"run-as com.mrwind.vn sh -c 'umask 077; cat > no_backup/ggg-bootstrap'"))) {
+foreach ($arg in ($target + @('shell','-T',"run-as com.gggnet.gweather sh -c 'umask 077; cat > no_backup/ggg-bootstrap'"))) {
     $start.ArgumentList.Add([string]$arg)
 }
 $process = [Diagnostics.Process]::Start($start)
@@ -51,20 +51,20 @@ try {
     $process.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
     $process.StandardInput.Close()
     $process.WaitForExit()
-    $size = & $adb @target shell run-as com.mrwind.vn stat -c %s no_backup/ggg-bootstrap
+    $size = & $adb @target shell run-as com.gggnet.gweather stat -c %s no_backup/ggg-bootstrap
     if ($process.ExitCode -ne 0 -or [int]$size -ne $bytes.Length) { throw 'Chưa cấp được khóa.' }
-    & $adb @target shell am start -n com.mrwind.vn/.MainActivity
+    & $adb @target shell am start -n com.gggnet.gweather/.MainActivity
     for ($attempt=0; $attempt -lt 60; $attempt++) {
         Start-Sleep -Milliseconds 1000
-        & $adb @target shell run-as com.mrwind.vn test -f no_backup/ggg-bootstrap
+        & $adb @target shell run-as com.gggnet.gweather test -f no_backup/ggg-bootstrap
         if ($LASTEXITCODE -eq 1) { break }
     }
-    & $adb @target shell run-as com.mrwind.vn test -s no_backup/ggg_nda_v1
+    & $adb @target shell run-as com.gggnet.gweather test -s no_backup/ggg_nda_v1
     if ($LASTEXITCODE -or $attempt -eq 60) { throw 'Chưa xác nhận được cấu hình mã hóa.' }
 } finally {
-    & $adb @target shell run-as com.mrwind.vn rm -f no_backup/ggg-bootstrap
+    & $adb @target shell run-as com.gggnet.gweather rm -f no_backup/ggg-bootstrap
     $secure.Dispose()
     if ($bytes) { [Array]::Clear($bytes,0,$bytes.Length) }
     $process.Dispose()
 }
-Write-Output 'Mở Cài đặt → GGG để kiểm tra. Cấu hình đã lưu được ưu tiên.'
+Write-Output 'Mở Cài đặt → GWeather để kiểm tra. Cấu hình đã lưu được ưu tiên.'

@@ -5,12 +5,12 @@ options:
   developmentLanguage: vi
 settings:
   base:
-    WEATHER_BUNDLE_ID: vn.mrwind.WeatherLunar
+    WEATHER_BUNDLE_ID: com.gggnet.gweather
     WEATHER_GROUP: group.$(WEATHER_BUNDLE_ID)
     SWIFT_VERSION: "5.0"
     TARGETED_DEVICE_FAMILY: "1"
-    CURRENT_PROJECT_VERSION: "9"
-    MARKETING_VERSION: "1.8"
+    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "1.0"
     CODE_SIGN_STYLE: Automatic
 targets:
   WeatherLunar:
@@ -38,12 +38,12 @@ targets:
     info:
       path: Generated/App.plist
       properties:
-        CFBundleDisplayName: GGG
+        CFBundleDisplayName: GWeather
         WeatherAppGroup: $(WEATHER_GROUP)
-        NSLocationWhenInUseUsageDescription: Dùng vị trí để hiển thị thời tiết và chất lượng không khí gần bạn trong GGG và widget.
+        NSLocationWhenInUseUsageDescription: Dùng vị trí để hiển thị thời tiết và chất lượng không khí gần bạn trong GWeather và widget.
         CADisableMinimumFrameDurationOnPhone: true
         CFBundleURLTypes:
-          - CFBundleURLSchemes: [weatherlunar]
+          - CFBundleURLSchemes: [gweather]
         UILaunchScreen:
           UIImageName: Brand
         UIBackgroundModes: [fetch]
@@ -64,7 +64,7 @@ targets:
     info:
       path: Generated/Widget.plist
       properties:
-        CFBundleDisplayName: GGG
+        CFBundleDisplayName: GWeather
         WeatherAppGroup: $(WEATHER_GROUP)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension

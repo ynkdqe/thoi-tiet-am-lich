@@ -34,7 +34,7 @@ case "$1" in
   package)
     [[ $mode == "$2" ]] || fail "Signing configuration changed"
     shopt -s nullglob
-    files=(app/build/outputs/installers/release/GGG_V*-unsigned.apk)
+    files=(app/build/outputs/installers/release/GWeather_V*-unsigned.apk)
     [[ ${#files[@]} == 1 ]] || fail "Expected one unsigned release APK"
     apk=${files[0]}
     tools="$ANDROID_HOME/build-tools/34.0.0"
@@ -47,7 +47,7 @@ case "$1" in
       apk=$signed
     fi
     info=$("$tools/aapt" dump badging "$apk" | sed -n '1p')
-    [[ $info == "package: name='com.mrwind.vn' "* ]] || fail "Unexpected package"
+    [[ $info == "package: name='com.gggnet.gweather' "* ]] || fail "Unexpected package"
     echo "path=$apk" >> "$GITHUB_OUTPUT"
     printf '### %s (%s)\n\n%s\n' "${apk##*/}" "$mode" "$info" >> "$GITHUB_STEP_SUMMARY"
     echo "$info"
